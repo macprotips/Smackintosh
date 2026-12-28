@@ -1,11 +1,11 @@
-# Hackintosh
+# Smackintosh
 
 Brings down your whole desktop: icons, windows, menu bar and Dock. An homage to Newton Virus (Troika, 2005).
 
-[![Hackintosh in the middle of Break](docs/share.jpg)](https://macprotips.github.io/Hackintosh/)
+[![Smackintosh in the middle of Break](docs/share.jpg)](https://macprotips.github.io/Smackintosh/)
 
-**[See it in action](https://macprotips.github.io/Hackintosh/)** or
-**[download it](https://github.com/macprotips/Hackintosh/releases/latest/download/Hackintosh.dmg)**.
+**[See it in action](https://macprotips.github.io/Smackintosh/)** or
+**[download it](https://github.com/macprotips/Smackintosh/releases/latest/download/Smackintosh.dmg)**.
 
 The app isn't notarized by Apple, so macOS blocks it the first time. Open it once, then go to System Settings > Privacy &
 Security and click Open Anyway.
@@ -31,12 +31,12 @@ Pick a style in the menu bar:
   fly up, fall to the bottom of the screen, break into smaller ones and pile up. Tip the Mac and the pile slides. The
   craters stay until the end, when every cube flies back.
 
-If a style can't start, Break runs instead, and Hackintosh tells you why afterwards.
+If a style can't start, Break runs instead, and Smackintosh tells you why afterwards.
 
 Tilt your Mac to move it all around, or give the case a light tap to make it jump.
 
 The first time you open it, an intro explains all this and asks for the two permissions below. It's also under
-Settings > About Hackintosh.
+Settings > About Smackintosh.
 
 - **Start:** choose Launch Now in the menu bar, or open the app again.
 - **Stop:** press Esc. It also stops by itself after three minutes (change that in Settings), though not while you're holding
@@ -59,4 +59,4 @@ A Mac with Apple silicon and macOS 14 or later. Tilting needs a MacBook with a m
 
 ## Remove
 
-Quit it, move it to the Trash, and take Hackintosh off both lists in System Settings > Privacy & Security.
+Quit it, move it to the Trash, and take Smackintosh off both lists in System Settings > Privacy & Security.

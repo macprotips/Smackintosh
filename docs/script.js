@@ -2,7 +2,7 @@
 const $ = id => document.getElementById(id), root = document.documentElement, calm = matchMedia('(prefers-reduced-motion: reduce)');
 
 // The title falls letter by letter.
-document.querySelector('h1').innerHTML = [...'Hackintosh'].map(c => `<span data-fall aria-hidden="true">${c}</span>`).join('');
+document.querySelector('h1').innerHTML = [...'Smackintosh'].map(c => `<span data-fall aria-hidden="true">${c}</span>`).join('');
 
 // MARK: The styles. Every film starts and ends on the same desktop, so one runs into the next.
 

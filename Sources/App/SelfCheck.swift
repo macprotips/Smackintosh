@@ -2,7 +2,7 @@ import AppKit
 import AVFoundation
 import simd
 
-/// `Hackintosh --check`: checks what can go wrong without showing, after every build.
+/// `Smackintosh --check`: checks what can go wrong without showing, after every build.
 func selfCheck() {
     func near(_ a: SIMD2<Double>, _ b: SIMD2<Double>, _ what: String) { precondition(simd_distance(a, b) < 0.01, "\(what): \(a)") }
     near(screenGravity([0, 0, -1], lidDegrees: 90), [0, -1], "flat, lid upright: down")

@@ -13,7 +13,7 @@ extension App {
             return true
         }
         image.isTemplate = true
-        image.accessibilityDescription = "Hackintosh"
+        image.accessibilityDescription = "Smackintosh"
         return image
     }
 
@@ -102,8 +102,8 @@ extension App {
         }
         more.addItem(.separator())
         add("Sound", #selector(toggle), on: settings.bool(forKey: "sound"), value: "sound", to: more)
-        add("About Hackintosh", #selector(about), to: more)
-        add("Quit Hackintosh", #selector(quit))
+        add("About Smackintosh", #selector(about), to: more)
+        add("Quit Smackintosh", #selector(quit))
     }
 
     func menu(_ menu: NSMenu, willHighlight item: NSMenuItem?) {

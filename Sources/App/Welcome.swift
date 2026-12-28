@@ -22,7 +22,7 @@ final class Welcome: NSPanel {
     init(_ state: State, version: String) {
         self.state = state
         super.init(contentRect: NSRect(x: 0, y: 0, width: 440, height: 100), styleMask: [.titled, .closable, .fullSizeContentView], backing: .buffered, defer: true)
-        title = "Hackintosh"
+        title = "Smackintosh"
         titlebarAppearsTransparent = true
         titleVisibility = .hidden
         isMovableByWindowBackground = true
@@ -33,14 +33,14 @@ final class Welcome: NSPanel {
         animationBehavior = .alertPanel
         for kind in [NSWindow.ButtonType.miniaturizeButton, .zoomButton] { standardWindowButton(kind)?.isHidden = true }
 
-        let name = Self.label("Hackintosh", .systemFont(ofSize: 28, weight: .bold))
+        let name = Self.label("Smackintosh", .systemFont(ofSize: 28, weight: .bold))
         let line = Self.label("Brings your whole desktop down. Safely.", .systemFont(ofSize: 15), .secondaryLabelColor)
         let head = NSStackView(views: [apple, name, line])
         (head.orientation, head.spacing) = (.vertical, 6)
         head.setCustomSpacing(10, after: apple)
 
         let facts = NSStackView(views: [
-            Self.row("photo.on.rectangle", "It’s only a picture", "Hackintosh takes a picture of your desktop and plays with that. Your real files and windows never move."),
+            Self.row("photo.on.rectangle", "It’s only a picture", "Smackintosh takes a picture of your desktop and plays with that. Your real files and windows never move."),
             state.tilts ? Self.row("laptopcomputer", "Tilt your Mac", "Everything slides the way you tip it. A light tap on the case makes it jump.")
                         : Self.row("cursorarrow.motionlines", "Steer with the pointer", "Everything slides towards the side of the screen the pointer is on."),
             Self.row("escape", "Esc puts everything back", "Press it at any time." + (state.seconds <= 0 ? "" : " It also stops by itself after \(state.seconds < 90 ? "a minute" : "\(Int(state.seconds / 60)) minutes").")),
@@ -60,7 +60,7 @@ final class Welcome: NSPanel {
         let buttons = NSStackView(views: [later, next])
         (buttons.spacing, buttons.distribution) = (12, .fillEqually)
 
-        let foot = Self.label("Hackintosh lives in the menu bar, under the cracked apple.\nCan’t see it there? Open the app again to start it.\nVersion \(version) · An homage to Newton Virus by Troika, 2005",
+        let foot = Self.label("Smackintosh lives in the menu bar, under the cracked apple.\nCan’t see it there? Open the app again to start it.\nVersion \(version) · An homage to Newton Virus by Troika, 2005",
                               .systemFont(ofSize: 11), .tertiaryLabelColor)
         foot.alignment = .center
 
@@ -112,8 +112,8 @@ final class Welcome: NSPanel {
         let waiting = state.asked && !state.screen   // macOS asks once; after that it's a switch in System Settings
         next.title = switch step { case .icons: "Allow Accessibility…"; case .screen: waiting ? "Open System Settings…" : "Allow Screen Recording…"; case .start: "Launch Now" }
         asks.stringValue = step == .start ? "Both are allowed. You’re all set." : state.icons || state.screen ? "One more thing to allow:" : "macOS has to allow two things first:"
-        screenNote.stringValue = waiting ? "Switch Hackintosh on in the list and let macOS reopen it. Already on? Press ⌘Q, then open Hackintosh again."
-            : "To take the picture. It records no sound, and saves and sends nothing." + (state.screen ? "" : " macOS will offer to reopen Hackintosh afterwards.")
+        screenNote.stringValue = waiting ? "Switch Smackintosh on in the list and let macOS reopen it. Already on? Press ⌘Q, then open Smackintosh again."
+            : "To take the picture. It records no sound, and saves and sends nothing." + (state.screen ? "" : " macOS will offer to reopen Smackintosh afterwards.")
         later.title = state.welcomed && step == .start ? "Close" : "Not Now"
         // Once everything is allowed and the intro has been seen, the permissions needn't be mentioned again.
         needs.isHidden = state.welcomed && step == .start

@@ -141,7 +141,7 @@ extension App {
         window.animationBehavior = .none
         window.hasShadow = false   // it comes with a light rim, visible along the screen's edges
         window.backgroundColor = .black
-        window.setAccessibilityLabel("Hackintosh. Press Escape to restore the desktop.")
+        window.setAccessibilityLabel("Smackintosh. Press Escape to restore the desktop.")
         window.contentView = view
 
         // Invisible until the copy is drawn, so the swap can't be seen.
