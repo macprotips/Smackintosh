@@ -6,24 +6,17 @@ document.querySelector('h1').innerHTML = [...'Hackintosh'].map(c => `<span data-
 
 // MARK: The styles. Every film starts and ends on the same desktop, so one runs into the next.
 
-const styles = [
-  ['Break', 'Everything falls. Grab the pieces and throw them, or open them right where they land.'],
-  ['Black Hole', 'A hole opens in the middle of the screen and swallows the lot, wallpaper and all. (Sped up here.)'],
-  ['Melt', 'Icons and windows go soft and drip into clear liquid. Then it all goes down the drain.'],
-  ['Paper', 'Your desktop is crumpled into a ball. Get it in the Trash.'],
-  ['Pixels', 'The screen turns into a little city of blocks. Click to blow holes in it.'],
-];
+const styles = ['Break', 'Black Hole', 'Melt', 'Paper', 'Pixels'];
 const film = $('film');
 let current = 0;
-const file = n => styles[n][0].toLowerCase().replace(' ', '-') + '.mp4';
+const file = n => styles[n].toLowerCase().replace(' ', '-') + '.mp4';
 function show(n, play = true) {
   current = n;
   film.src = file(n);
   if (play) film.play().catch(() => { film.controls = true; });
-  $('about').textContent = styles[n][1];
   [...$('styles').children].forEach((b, i) => b.setAttribute('aria-pressed', i === n));
 }
-styles.forEach(([name], n) => {
+styles.forEach((name, n) => {
   const b = document.createElement('button');
   b.type = 'button'; b.textContent = name; b.dataset.fall = ''; b.onclick = () => show(n);
   $('styles').append(b);
