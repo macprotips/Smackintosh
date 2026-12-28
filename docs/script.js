@@ -4,6 +4,13 @@ const $ = id => document.getElementById(id), root = document.documentElement, ca
 // The title falls letter by letter.
 document.querySelector('h1').innerHTML = [...'Smackintosh'].map(c => `<span data-fall aria-hidden="true">${c}</span>`).join('');
 
+// Everything else that's written falls word by word.
+for (const el of document.querySelectorAll('.line, section p, h2')) {
+  const words = el.textContent.trim().split(/\s+/).map(word => Object.assign(document.createElement('span'), { className: 'word', textContent: word }));
+  for (const w of words) w.dataset.fall = '';
+  el.replaceChildren(...words.flatMap((w, i) => i ? [' ', w] : [w]));
+}
+
 // MARK: The styles. Every film starts and ends on the same desktop, so one runs into the next.
 
 const styles = ['Break', 'Black Hole', 'Melt', 'Paper', 'Pixels'];
@@ -27,25 +34,25 @@ show(0, !calm.matches);
 
 // MARK: Breaking the page. Solid shapes with spin and friction, after Box2D Lite.
 
-let bodies = [], frame = 0, last = 0, held = null, clock = 0, mending = 0, lean = 0, steer = null;
+let bodies = [], frame = 0, last = 0, held = null, clock = 0, mending = 0, lean = 0, steer = null, ground = 0;
 const cross = (ax, ay, bx, by) => ax * by - ay * bx;
 
 /** A thing that can fall. `shape`: its corners around its middle, clockwise on screen; a box if left out. */
 function body(el, x, y, w, h, shape) {
   const m = w * h / 1000, v = shape || [[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]];
   return { el, x, y, x0: x, y0: y, a: 0, vx: 0, vy: 0, va: 0, v, r: Math.max(...v.map(p => Math.hypot(...p))), im: 0, ii: 0, m, i: m * (w * w + h * h) / 12,
-    loose: false, wide: !shape && (w > innerWidth * 0.7 || !!el?.closest('section, footer')) };   // no room for it: it falls off the screen
+    loose: false };
 }
 function boxed(el) {
   const r = el.getBoundingClientRect();
-  return body(el, r.left + r.width / 2, r.top + r.height / 2, r.width, r.height);
+  return body(el, r.left + r.width / 2, r.top + r.height / 2, r.width, r.height * (el.className === 'word' ? 0.7 : 1));   // a word without the space between lines
 }
 function loosen(b) {
   if (b.loose) return;
   const letter = b.el.matches('h1 span'), any = n => (Math.random() - 0.5) * n;
   Object.assign(b, { loose: true, im: 1 / b.m, ii: 1 / b.i, va: b.va + any(letter ? 7 : 1.4), vx: b.vx + any(letter ? 500 : 120), vy: letter ? b.vy - 200 * Math.random() : b.vy });
 }
-const wall = (x, y, w, h) => ({ ...body(null, x, y, w, h), wide: false, wall: true });
+const wall = (x, y, w, h) => ({ ...body(null, x, y, w, h), wall: true });
 function place(b) {
   const c = Math.cos(b.a), s = Math.sin(b.a);
   b.at = b.v.map(([x, y]) => [b.x + c * x - s * y, b.y + s * x + c * y]);
@@ -79,7 +86,7 @@ function touch(p, q) {
 }
 
 function step(h) {
-  const W = innerWidth, H = innerHeight, all = [...bodies, wall(W / 2, H + 500, W * 4, 1000), wall(-500, 0, 1000, H * 8), wall(W + 500, 0, 1000, H * 8)], hits = [];
+  const W = innerWidth, H = ground, all = [...bodies, wall(W / 2, H + 500, W * 4, 1000), wall(-500, 0, 1000, H * 8), wall(W + 500, 0, 1000, H * 8)], hits = [];
   all.forEach(place);
   for (const b of bodies) if (b.loose) { b.vx += 2400 * Math.sin(lean) * h; b.vy += 2400 * Math.cos(lean) * h; }
   if (held) {   // a stiff spring to the pointer
@@ -89,7 +96,7 @@ function step(h) {
   }
   for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) {
     const p = all[i], q = all[j];
-    if (!p.im && !q.im || p.wide || q.wide) continue;
+    if (!p.im && !q.im) continue;
     const found = touch(p, q);
     if (found.length) { for (const b of [p, q]) if (!b.wall && !b.loose) loosen(b); }
     hits.push(...found);
@@ -137,7 +144,7 @@ function advance(passed) {
   const want = clock < 0.7 ? 0 : clock < 4.8 ? 0.75 * Math.sin((clock - 0.7) * 2.3) : steer === null ? 0 : (steer / innerWidth - 0.5) * 1.5;
   lean += (want - lean) * Math.min(1, passed * 6);
   // The letters go first and knock the rest loose; whatever they miss lets go right after.
-  bodies.forEach((b, i) => { if (!b.loose && clock > (b.el.matches('h1 span') ? 0.03 * ((i * 7) % 11) : 0.4 + 0.02 * i)) loosen(b); });
+  bodies.forEach((b, i) => { if (!b.loose && clock > (b.el.matches('h1 span') ? 0.03 * ((i * 7) % 11) : 0.35 + 0.04 * ((i * 7) % 13))) loosen(b); });
   for (let i = 0; i < 4; i++) step(passed / 4);
 }
 
@@ -184,7 +191,7 @@ function shatter() {
     let area = 0, cx = 0, cy = 0;
     shape.forEach(([a, b], i) => { const [c, d] = shape[(i + 1) % shape.length], k = a * d - c * b; area += k / 2; cx += (a + c) * k / 6; cy += (b + d) * k / 6; });
     cx /= area; cy /= area;
-    if (box.top + cy > innerHeight - 10 || box.top + cy < 0) continue;
+    if (box.top + cy > ground - 10 || box.top + cy < 0) continue;
     const xs = shape.map(p => p[0]), ys = shape.map(p => p[1]), l = Math.min(...xs), t = Math.min(...ys), w = Math.max(...xs) - l, h = Math.max(...ys) - t;
     if (area < 300 || area < 0.06 * (w * w + h * h)) continue;   // a sliver
     const el = document.createElement('canvas'), e = el.getContext('2d');
@@ -208,7 +215,8 @@ function smash() {
   if (frame) return;
   clearTimeout(mending); mend();
   film.pause();
-  bodies = [...document.querySelectorAll('[data-fall]')].filter(el => el !== screen).map(boxed).filter(b => b.y - b.r < innerHeight && b.y + b.r > 0);
+  ground = Math.min(innerHeight, document.querySelector('footer').getBoundingClientRect().top);   // things land on the footer if it shows
+  bodies = [...document.querySelectorAll('[data-fall]')].filter(el => el !== screen).map(boxed).filter(b => b.y - b.r < ground && b.y + b.r > 0);
   root.classList.add('broken');
   bodies.push(...shatter());
   for (const b of bodies) b.el.style.transform = 'translate(0)';

@@ -5,7 +5,7 @@ body { color: var(--ink); font: 17px/1.5 -apple-system, system-ui, "Segoe UI", s
 h1, h2, .button { font-family: ui-rounded, "SF Pro Rounded", -apple-system, system-ui, sans-serif; }
 main { padding: clamp(28px, 5vh, 56px) max(20px, 5vw) 0; text-align: center; }
 h1 { font-size: clamp(42px, min(13.8vw, 21vh), 176px); font-weight: 900; line-height: 0.74; letter-spacing: -0.045em; white-space: nowrap; }
-h1 span { display: inline-block; }
+h1 span, .word { display: inline-block; }
 p, h2 { text-wrap: pretty; }
 .line { text-wrap: balance; }
 .line { width: fit-content; margin: 24px auto 0; font-size: clamp(18px, 2.2vw, 25px); font-weight: 500; }
@@ -29,7 +29,7 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6p
 @media (max-width: 760px) { section { grid-template-columns: minmax(0, 1fr); } }
 
 /* While the page is in pieces */
-.shards { position: fixed; inset: 0; z-index: 3; pointer-events: none; }
+.shards { position: fixed; inset: 0; z-index: 1; pointer-events: none; }
 .broken .screen { visibility: hidden; }
 .broken { overflow: hidden; }
 .broken [data-fall] { position: relative; z-index: 2; cursor: grab; user-select: none; -webkit-user-select: none; touch-action: none; will-change: transform; }
