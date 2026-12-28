@@ -24,6 +24,7 @@ video { display: block; width: 100%; height: auto; border-radius: clamp(5px, 0.9
 section { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px clamp(28px, 5vw, 72px); max-width: 1180px; margin: 0 auto; padding: clamp(36px, 6vw, 72px) max(20px, 4vw); }
 h2 { margin-bottom: 6px; font-size: 22px; font-weight: 800; line-height: 1.2; }
 footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 32px; padding: 26px max(20px, 5vw) max(26px, env(safe-area-inset-bottom)); background: var(--ink); color: #e9e3ff; font-size: 15px; }
+#break { min-width: 214px; text-align: center; }
 .back { position: fixed; z-index: 9; top: 16px; right: 16px; }
 .back[hidden] { display: none; }
 @media (max-width: 760px) { section { grid-template-columns: minmax(0, 1fr); } }
@@ -36,3 +37,10 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6p
 .broken :is([data-fall], [data-fall] *) { -webkit-user-drag: none; }
 .mending [data-fall] { transition: transform 0.7s cubic-bezier(0.3, 0, 0.2, 1); }
 .broken .shards canvas { position: absolute; pointer-events: auto; }
+
+/* The other styles play on top */
+.locked { overflow: hidden; }
+.effect { position: fixed; inset: 0; z-index: 8; overflow: hidden; touch-action: none; }
+.effect > canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.can { position: absolute; transform-origin: 50% 100%; will-change: transform; }
+.can svg { display: block; overflow: visible; }
