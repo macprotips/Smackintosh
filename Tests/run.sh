@@ -23,6 +23,7 @@ one() {   # runs one test and prints its verdict
 export -f one
 grep -i -- "${*:-.}" <<T | xargs -P 2 -I{} bash -c 'one {}'
 Styles menu
+Styles safety
 Styles message
 Styles hint
 Styles intro

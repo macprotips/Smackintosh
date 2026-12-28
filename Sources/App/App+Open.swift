@@ -8,6 +8,7 @@ import os
 extension App {
     struct MenuItem: @unchecked Sendable { let frame: CGRect, element: AXUIElement, isExtra: Bool }
     struct Target: @unchecked Sendable { let element: AXUIElement, app: URL, url: URL?; var isDockFolder = false; let patience: Double }
+    private struct Icon: @unchecked Sendable { let id: ObjectIdentifier, element: AXUIElement }
     nonisolated private static let finder = URL(fileURLWithPath: "/System/Library/CoreServices/Finder.app")
 
     func connect(_ scene: CollapseScene, on screen: NSScreen) {
@@ -17,9 +18,23 @@ extension App {
         let mine = Self.findMenuItems(nil, [getpid()])   // the app's own only from the main thread, here and in `perform`
         menuItems = Task.detached(priority: .userInitiated) { Self.findMenuItems(owner, apps.filter { $0 != getpid() }) + mine }
 
+        let icons = scene.icons.compactMap { node in scene.elements[node].map { Icon(id: ObjectIdentifier(node), element: $0) } }
+        files = Task.detached(priority: .userInitiated) {
+            icons.reduce(into: [:]) { found, icon in found[icon.id] = Self.get(icon.element, kAXURLAttribute) as? URL }
+        }
+
         scene.onOpen = { [weak self] node, element, action in
             guard let self else { return }
-            if action == kAXShowMenuAction { showMenu(of: element, action, from: node) } else { open(element, action, from: node) }
+            Task {
+                // Emptying the real Trash is for good, and in Paper the same menu is only a game.
+                guard await Task.detached(operation: { Self.get(element, kAXSubroleAttribute) as? String != "AXTrashDockItem" }).value || action != kAXShowMenuAction else { return }
+                // Icons can move or be renamed meanwhile, so that Finder means another file by this one.
+                if let was = await self.files?.value[ObjectIdentifier(node)], await Task.detached(operation: { Self.get(element, kAXURLAttribute) as? URL }).value != was {
+                    Self.log.notice("ended: the desktop changed")
+                    return self.tidyUp()
+                }
+                if action == kAXShowMenuAction { self.showMenu(of: element, action, from: node) } else { self.open(element, action, from: node) }
+            }
         }
         scene.onPreview = { [weak self] in self?.look(at: $0) }
         let corner = CGDisplayBounds(screen.displayID).origin
@@ -245,6 +260,8 @@ extension App {
             if let otherwise {
                 otherwise()
                 try? await Task.sleep(for: .seconds(1))   // until the app is in front
+                // Which gave it the keyboard, though its windows are hidden.
+                if self.overlay === overlay, !scene.restoring, guest == nil, preview == nil, opening == nil { overlay.makeKey() }
             }
         }
     }

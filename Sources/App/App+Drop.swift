@@ -13,17 +13,19 @@ extension App {
         // Taking the pictures can stall. Then this one is given up, so the next can start.
         DispatchQueue.main.asyncAfter(deadline: .now() + 40) { [weak self] in
             guard let self, run == runs, busy, overlay == nil else { return }
-            (runs, busy, dockCall) = (runs + 1, false, nil)
+            (runs, busy, dockCall, watchdog) = (runs + 1, false, nil, nil)
         }
         if let intro {   // not in the picture
             intro.close()
             try? await Task.sleep(for: .milliseconds(350))
         }
+        watchdog = Watchdog(limit: 25)   // Finder or the Dock may not answer
         let asked = Date(), pointer = NSEvent.mouseLocation, front = NSWorkspace.shared.frontmostApplication, content: Content
         do {
             content = try await prepare(screen)
         } catch {
             guard run == runs else { return }
+            watchdog = nil
             dockCall = nil
             busy = false
             if !surprise { Self.explain(error) }
@@ -38,8 +40,9 @@ extension App {
             print(String(format: "ready in %.2f s", Date().timeIntervalSince(asked)))
         }
 
-        // Things may have changed while the pictures were taken: never over a password prompt.
-        guard !locked, NSWorkspace.shared.frontmostApplication.map(Self.isPrompt) != true, NSScreen.screens.contains(where: { $0.displayID == screen.displayID && $0.frame == screen.frame }) else {
+        // Things may have changed while the pictures were taken: never over a password prompt or a full-screen app.
+        guard !locked, Desktop.isShowing(on: screen.displayID), NSWorkspace.shared.frontmostApplication.map(Self.isPrompt) != true, NSScreen.screens.contains(where: { $0.displayID == screen.displayID && $0.frame == screen.frame }) else {
+            watchdog = nil
             dockCall = nil
             busy = false
             return finishOneShot()
@@ -65,13 +68,37 @@ extension App {
 
         watchdog = Watchdog()
         listenForEscape()
-        if seconds > 0 {
-            // Never while something is being held or used.
-            limit = Timer(fire: Date(timeIntervalSinceNow: seconds), interval: 0.5, repeats: true) { [weak self] _ in
-                MainActor.assumeIsolated { if let self, self.scene?.isDragging != true, self.guest == nil, self.preview == nil { self.tidyUp() } }
-            }
-            RunLoop.main.add(limit!, forMode: .common)
+        watchForPrompts()
+        // Whoever is surprised may not know about Esc: any key will do, once they've had time to stop typing.
+        if surprise { overlay?.anyKeyAfter = Date(timeIntervalSinceNow: 5) }
+        // Never while something is being held or used. Even "Only When I Press Esc" ends some time, for a Mac left alone.
+        limit = Timer(fire: Date(timeIntervalSinceNow: Self.time(seconds, surprise: surprise)), interval: 0.5, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { if let self, self.scene?.isDragging != true, self.guest == nil, self.preview == nil { self.tidyUp() } }
         }
+        RunLoop.main.add(limit!, forMode: .common)
+    }
+
+    /// How long a drop may last, in seconds.
+    static func time(_ chosen: Double, surprise: Bool) -> Double { chosen > 0 ? chosen : surprise ? 180 : 1800 }
+
+    /// Ends the drop when the system has a question, which would be hidden behind it. Such windows don't always bring an app to the front.
+    private func watchForPrompts() {
+        let before = Self.promptWindows()
+        prompts = Timer(timeInterval: 1, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self, self.overlay != nil, !Self.promptWindows().isSubset(of: before) else { return }
+                Self.log.notice("ended: the system has a question")
+                self.tidyUp()
+            }
+        }
+        RunLoop.main.add(prompts!, forMode: .common)
+    }
+
+    private static func promptWindows() -> Set<CGWindowID> {
+        let askers = ["SecurityAgent", "UserNotificationCenter", "CoreServicesUIAgent", "coreautha", "universalAccessAuthWarn"]
+        return Set((CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as? [[String: Any]] ?? []).compactMap {
+            askers.contains($0[kCGWindowOwnerName as String] as? String ?? "") && $0[kCGWindowAlpha as String] as? Double ?? 1 > 0 ? $0[kCGWindowNumber as String] as? CGWindowID : nil
+        })
     }
 
     private static func explain(_ error: any Error) {
@@ -125,7 +152,7 @@ extension App {
             connect(scene, on: screen)
             let view = SKView(frame: frame)
             view.ignoresSiblingOrder = true
-            view.preferredFramesPerSecond = screen.maximumFramesPerSecond
+            view.preferredFramesPerSecond = screen.framesPerSecond
             view.presentScene(scene)
             return (view, scene)
         }
@@ -143,6 +170,7 @@ extension App {
         window.backgroundColor = .black
         window.setAccessibilityLabel("Smackintosh. Press Escape to restore the desktop.")
         window.contentView = view
+        window.onAnyKey = { [weak self] in self?.tidyUp() }
 
         // Invisible until the copy is drawn, so the swap can't be seen.
         window.alphaValue = 0
@@ -223,7 +251,8 @@ extension App {
         overlay.orderOut(nil)
         guest?.close()
         preview?.close()
-        (guest, opening, following, menuItems, home) = (nil, nil, 0, nil, nil)
+        prompts?.invalidate()
+        (guest, opening, following, menuItems, home, files, prompts) = (nil, nil, 0, nil, nil, nil, nil)
         NSCursor.arrow.set()   // it may have closed mid-drag
         (overlay.contentView as? SKView)?.presentScene(nil)
         overlay.contentView = nil

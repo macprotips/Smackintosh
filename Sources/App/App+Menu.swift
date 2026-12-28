@@ -1,4 +1,5 @@
 import AppKit
+import CoreAudio
 
 /// The menu bar icon, its menu, and Launch Later.
 extension App {
@@ -151,14 +152,25 @@ extension App {
         RunLoop.main.add(laterClock!, forMode: .common)
     }
 
-    /// Waits until somebody is using the Mac, and no full-screen app or drag is in the way.
+    /// Waits until somebody is using the Mac, and no call, full-screen app or drag is in the way. Given up after an hour.
     private func checkLater() {
+        if let laterAt, Date().timeIntervalSince(laterAt) > 3600 { return cancelLater() }
         guard let laterAt, Date() >= laterAt, !busy,
               CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: .mouseMoved) < 3 else { return }
-        guard !locked, NSEvent.pressedMouseButtons == 0, let target, Desktop.isShowing(on: target.displayID),
+        guard !locked, !Self.isListening, NSEvent.pressedMouseButtons == 0, let target, Desktop.isShowing(on: target.displayID),
               NSWorkspace.shared.frontmostApplication.map(Self.isPrompt) != true else { return }
         cancelLater()
         Task { await drop(seconds: settings.double(forKey: "seconds"), surprise: true) }
+    }
+
+    /// Whether an app is using the microphone, as in a call. Needs no permission.
+    static var isListening: Bool {
+        var device = AudioObjectID(0), on: UInt32 = 0, size = UInt32(MemoryLayout<AudioObjectID>.size)
+        var at = AudioObjectPropertyAddress(mSelector: kAudioHardwarePropertyDefaultInputDevice, mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain)
+        guard AudioObjectGetPropertyData(AudioObjectID(kAudioObjectSystemObject), &at, 0, nil, &size, &device) == noErr, device != 0 else { return false }
+        size = UInt32(MemoryLayout<UInt32>.size)
+        at.mSelector = kAudioDevicePropertyDeviceIsRunningSomewhere
+        return AudioObjectGetPropertyData(device, &at, 0, nil, &size, &on) == noErr && on != 0
     }
 
     @objc private func cancelLater() {

@@ -24,6 +24,8 @@ import ScreenCaptureKit
     private let mask = CALayer(), around = CAShapeLayer()
     private var panes: [CGWindowID: Pane] = [:], measuring: Set<CGWindowID> = []
     private var link: CADisplayLink?, ticks = 0, seen = false
+    /// Whether the pointer was over a window that shows when the button went down.
+    private var inWindow = false
     /// The apps whose windows show.
     var owners: Set<pid_t>
     /// While a menu is open: the windows there were before. Whatever app a menu belongs to, it shows because it's new.
@@ -143,12 +145,13 @@ import ScreenCaptureKit
         } else if panes.isEmpty, seen, curtain.isVisible, now.isEmpty { onEmpty?() }
     }
 
-    /// Clicks go to a window that shows, until the button is let go again.
+    /// Clicks go to a window that shows. What's dragged out of it can't be dropped on the real desktop or Dock behind the overlay.
     func steer(_ mouse: CGPoint, pressed: Bool) {
-        guard !pressed else { return }
         let p = CGPoint(x: mouse.x - overlay.frame.minX, y: mouse.y - overlay.frame.minY)
         let over = panes.values.contains { $0.visible.contains(p) && ($0.kind == .menu || keep?.contains(p) != true) }
-        if overlay.ignoresMouseEvents != over { overlay.ignoresMouseEvents = over }
+        if !pressed { inWindow = over }
+        let through = over && inWindow
+        if overlay.ignoresMouseEvents != through { overlay.ignoresMouseEvents = through }
     }
 
     /// Measures a new window, then lets it show.

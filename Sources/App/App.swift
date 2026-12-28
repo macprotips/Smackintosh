@@ -13,7 +13,9 @@ import SpriteKit
     var scene: (any Show)?
     var escape: EscapeKey?
     var watchdog: Watchdog?
-    var limit: Timer?
+    var limit: Timer?, prompts: Timer?
+    /// Where each icon's file was when the drop began.
+    var files: Task<[ObjectIdentifier: URL], Never>?
     var dockCall: DockCall?
     var afterwards: (() -> Void)?
     /// Counts launches, so one that stalled can be told from the next.
@@ -59,6 +61,7 @@ import SpriteKit
         }
         NotificationCenter.default.addObserver(self, selector: #selector(closeNow), name: NSApplication.didChangeScreenParametersNotification, object: nil)
         DistributedNotificationCenter.default().addObserver(self, selector: #selector(closeNow), name: Notification.Name("com.apple.screenIsLocked"), object: nil)
+        DistributedNotificationCenter.default().addObserver(self, selector: #selector(closeNow), name: Notification.Name("com.apple.screensaver.didstart"), object: nil)
         center.addObserver(self, selector: #selector(cameToFront), name: NSWorkspace.didActivateApplicationNotification, object: nil)
     }
 

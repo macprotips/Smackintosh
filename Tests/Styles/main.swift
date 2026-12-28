@@ -9,6 +9,7 @@ import SpriteKit
 ///     styles menu                     prints the menu
 ///     styles hint                     draws the steering hints
 ///     styles intro                    draws the intro window in every state
+///     styles safety                   checks time limits and the keys that end a surprise
 ///     styles message                  checks what's said when a style can't start
 ///
 /// Seconds count from when the style is ready for input. Exits with 1 if a check fails.
@@ -23,10 +24,30 @@ case "menu": MainActor.assumeIsolated { printMenu() }
 case "hint": MainActor.assumeIsolated { drawHints() }
 case "intro": MainActor.assumeIsolated { drawIntro() }
 case "message": MainActor.assumeIsolated { explainFailures() }
+case "safety": MainActor.assumeIsolated { checkSafety() }
 default: run(arguments[1], arguments[2], arguments[3], seconds: Double(arguments[4])!,
              shots: arguments.count > 5 ? arguments[5].split(separator: ",").map { Double($0)! } : [])
 }
 exit(failed ? 1 : 0)
+
+// MARK: Safety
+
+@MainActor func checkSafety() {
+    check(App.time(60, surprise: true) == 60 && App.time(0, surprise: true) == 180 && App.time(0, surprise: false) == 1800, "every drop ends by itself")
+    let window = Overlay(contentRect: .init(x: 0, y: 0, width: 50, height: 50), styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
+    var ended = 0
+    window.onAnyKey = { ended += 1 }
+    func press() { window.sendEvent(.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: window.windowNumber, context: nil, characters: "a", charactersIgnoringModifiers: "a", isARepeat: false, keyCode: 0)!) }
+    press()
+    check(ended == 0, "a key does nothing in a drop that was asked for")
+    window.anyKeyAfter = Date(timeIntervalSinceNow: 5)
+    press()
+    check(ended == 0, "nor in the first moments of a surprise")
+    window.anyKeyAfter = Date(timeIntervalSinceNow: -1)
+    press()
+    check(ended == 1, "then any key ends a surprise")
+    print("microphone in use:", App.isListening)
+}
 
 // MARK: Styles
 

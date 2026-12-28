@@ -10,8 +10,7 @@ final class PainterView: NSView, Show, NSMenuDelegate {
     var onBump: (() -> Void)?
     /// Nothing is left to see.
     var onFinished: (() -> Void)?
-    /// Also while a menu is open.
-    var isDragging: Bool { dragging || opened != nil }
+    var isDragging: Bool { dragging }
     private var dragging = false, opened: NSMenu?
     private(set) var frameTimes: [Double] = []
 
@@ -19,7 +18,7 @@ final class PainterView: NSView, Show, NSMenuDelegate {
     private let free = DispatchSemaphore(value: 2)   // frames in flight
     private var link: CADisplayLink?, calm = Calm()
     private var last = 0.0, lastDrawn = 0.0, frames = 0, landed = false, hinted = false, restoring = false
-    private var pointer = SIMD2<Float>(), speed = SIMD2<Float>(), lastClick = 0.0, lastBump = 0.0, clicked = false, hovering = false
+    private var pointer = SIMD2<Float>(), speed = SIMD2<Float>(), lastClick = 0.0, lastJolt = 0.0, lastBump = 0.0, clicked = false, hovering = false
 
     init(_ painter: any Painter, frame: CGRect, scale: CGFloat, sound: Sound) {
         self.painter = painter
@@ -45,7 +44,7 @@ final class PainterView: NSView, Show, NSMenuDelegate {
         guard window != nil else { return }
         pointer = place()
         link = displayLink(target: self, selector: #selector(frame(_:)))
-        let most = Float(window?.screen?.maximumFramesPerSecond ?? 60)   // 120 on ProMotion
+        let most = Float(window?.screen?.framesPerSecond ?? 60)   // 120 on ProMotion
         link?.preferredFrameRateRange = CAFrameRateRange(minimum: most, maximum: most, preferred: most)
         link?.add(to: .main, forMode: .common)
     }
@@ -63,7 +62,8 @@ final class PainterView: NSView, Show, NSMenuDelegate {
 
     func jolt(_ strength: Double) {
         guard strength > 1.5, painter.time > painter.landing + 1, !restoring,   // carrying the Mac isn't a slap
-               CACurrentMediaTime() - lastClick > 0.15 else { return }
+               CACurrentMediaTime() - lastClick > 0.15, CACurrentMediaTime() - lastJolt > 0.4 else { return }   // never flickers, however fast the taps
+        lastJolt = CACurrentMediaTime()
         painter.jolt(strength)
     }
 

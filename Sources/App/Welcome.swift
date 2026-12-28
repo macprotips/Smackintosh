@@ -40,7 +40,7 @@ final class Welcome: NSPanel {
         head.setCustomSpacing(10, after: apple)
 
         let facts = NSStackView(views: [
-            Self.row("photo.on.rectangle", "It’s only a picture", "Smackintosh takes a picture of your desktop and plays with that. Your real files and windows never move."),
+            Self.row("photo.on.rectangle", "It’s only a picture", "It plays with a picture of your desktop. Your files never move, but anything you open from it is real."),
             state.tilts ? Self.row("laptopcomputer", "Tilt your Mac", "Everything slides the way you tip it. A light tap on the case makes it jump.")
                         : Self.row("cursorarrow.motionlines", "Steer with the pointer", "Everything slides towards the side of the screen the pointer is on."),
             Self.row("escape", "Esc puts everything back", "Press it at any time." + (state.seconds <= 0 ? "" : " It also stops by itself after \(state.seconds < 90 ? "a minute" : "\(Int(state.seconds / 60)) minutes").")),

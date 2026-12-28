@@ -14,6 +14,8 @@ extension CGRect {
 extension NSScreen {
     var displayID: CGDirectDisplayID { deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? CGDirectDisplayID ?? CGMainDisplayID() }
     var isBuiltIn: Bool { CGDisplayIsBuiltin(displayID) != 0 }
+    /// The screen's full rate, or less to save power.
+    var framesPerSecond: Int { ProcessInfo.processInfo.isLowPowerModeEnabled ? min(60, maximumFramesPerSecond) : maximumFramesPerSecond }
     /// Camera housing in points, top-left origin.
     var notch: CGRect? {
         guard let l = auxiliaryTopLeftArea, let r = auxiliaryTopRightArea, safeAreaInsets.top > 0 else { return nil }

@@ -4,6 +4,12 @@ import Carbon.HIToolbox
 /// The borderless window that covers the screen.
 final class Overlay: NSPanel {
     override var canBecomeKey: Bool { true }
+    /// From then on, any key calls `onAnyKey`.
+    var anyKeyAfter = Date.distantFuture, onAnyKey: (() -> Void)?
+
+    override func sendEvent(_ event: NSEvent) {
+        if event.type == .keyDown, !event.isARepeat, Date() > anyKeyAfter { onAnyKey?() } else { super.sendEvent(event) }
+    }
 
     /// Lets a background app hide the pointer or turn it into a hand. Undocumented; without it the pointer just stays an arrow.
     static let controlPointer: Void = {

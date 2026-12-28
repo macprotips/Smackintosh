@@ -40,13 +40,14 @@ Settings > About Smackintosh.
 
 - **Start:** choose Launch Now in the menu bar, or open the app again.
 - **Stop:** press Esc. It also stops by itself after three minutes (change that in Settings), though not while you're holding
-  something or have a window open. And it stops whenever an app you didn't open from it comes to the front.
-- **Prank:** Launch Later waits for its time, and then until somebody is using the Mac.
+  something or have a window open. And it stops whenever an app you didn't open from it comes to the front, or macOS asks something.
+- **Prank:** Launch Later waits for its time, and then until somebody is using the Mac and isn't on a call. After a few seconds,
+  any key puts the desktop back.
 
 ## Is it safe?
 
 It only plays with a picture of your desktop, drawn on top of the real one. Your files, windows and settings are never touched,
-unless you do it yourself in a window or menu you open.
+unless you do it yourself: whatever you open from the picture is real, and so are the menus.
 Nothing is saved to disk or sent anywhere; the app has no network code. If it crashes or freezes, the picture goes away.
 
 It needs two permissions: Accessibility, to find your icons and open what you click, and Screen Recording, to take the picture

@@ -18,7 +18,10 @@ import AppKit
 
         Overlay.controlPointer
         CGDisplayHideCursor(CGMainDisplayID())
-        let timer = Timer(timeInterval: 0.012, repeats: true) { [weak self] _ in MainActor.assumeIsolated { self.map { Self.point(to: $0.spot) } } }
+        let timer = Timer(timeInterval: 0.012, repeats: true) { [weak self] _ in MainActor.assumeIsolated {
+            // A click or a drag must land where it was meant to.
+            if NSEvent.pressedMouseButtons != 0 { self?.letGo() } else { self.map { Self.point(to: $0.spot) } }
+        } }
         RunLoop.main.add(timer, forMode: .common)
         self.timer = timer
         // Not for long, whatever keeps this object: the pointer is the user's.
