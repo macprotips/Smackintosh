@@ -9,7 +9,7 @@ document.querySelector('h1').innerHTML = [...'Smackintosh'].map(c => `<span data
 const styles = ['Break', 'Black Hole', 'Melt', 'Paper', 'Pixels'];
 const film = $('film');
 let current = 0;
-const file = n => styles[n].toLowerCase().replace(' ', '-') + '.mp4';
+const file = n => styles[n].toLowerCase().replace(' ', '-') + '.mp4?2';
 function show(n, play = true) {
   current = n;
   film.src = file(n);
@@ -25,58 +25,62 @@ film.onended = () => show((current + 1) % styles.length);
 film.controls = calm.matches;
 show(0, !calm.matches);
 
-// MARK: Breaking the page. Solid boxes with spin and friction, after Box2D Lite.
+// MARK: Breaking the page. Solid shapes with spin and friction, after Box2D Lite.
 
 let bodies = [], frame = 0, last = 0, held = null, clock = 0, mending = 0, lean = 0, steer = null;
 const cross = (ax, ay, bx, by) => ax * by - ay * bx;
 
-function body(el) {
-  const r = el.getBoundingClientRect(), w = r.width, h = r.height, m = w * h / 1000;
-  return { el, x: r.left + w / 2, y: r.top + h / 2, x0: r.left + w / 2, y0: r.top + h / 2, a: 0, vx: 0, vy: 0, va: 0, hw: w / 2, hh: h / 2, im: 0, ii: 0, m, i: m * (w * w + h * h) / 12, loose: false, wide: w > innerWidth * 0.7 };   // too wide to land: it falls off the screen
+/** A thing that can fall. `shape`: its corners around its middle, clockwise on screen; a box if left out. */
+function body(el, x, y, w, h, shape) {
+  const m = w * h / 1000, v = shape || [[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]];
+  return { el, x, y, x0: x, y0: y, a: 0, vx: 0, vy: 0, va: 0, v, r: Math.max(...v.map(p => Math.hypot(...p))), im: 0, ii: 0, m, i: m * (w * w + h * h) / 12,
+    loose: false, wide: !shape && (w > innerWidth * 0.7 || !!el?.closest('section, footer')) };   // no room for it: it falls off the screen
+}
+function boxed(el) {
+  const r = el.getBoundingClientRect();
+  return body(el, r.left + r.width / 2, r.top + r.height / 2, r.width, r.height);
 }
 function loosen(b) {
   if (b.loose) return;
   const letter = b.el.matches('h1 span'), any = n => (Math.random() - 0.5) * n;
   Object.assign(b, { loose: true, im: 1 / b.m, ii: 1 / b.i, va: b.va + any(letter ? 7 : 1.4), vx: b.vx + any(letter ? 500 : 120), vy: letter ? b.vy - 200 * Math.random() : b.vy });
 }
-const wall = (x, y, hw, hh) => ({ x, y, a: 0, vx: 0, vy: 0, va: 0, hw, hh, im: 0, ii: 0, wall: true });
-
-function corners(b) {
+const wall = (x, y, w, h) => ({ ...body(null, x, y, w, h), wide: false, wall: true });
+function place(b) {
   const c = Math.cos(b.a), s = Math.sin(b.a);
-  return [[1, 1], [-1, 1], [-1, -1], [1, -1]].map(([i, j]) => [b.x + c * b.hw * i - s * b.hh * j, b.y + s * b.hw * i + c * b.hh * j]);
+  b.at = b.v.map(([x, y]) => [b.x + c * x - s * y, b.y + s * x + c * y]);
 }
 
-/** Where two boxes touch: points, how deep, and the direction from p to q. */
+/** Where two shapes touch: points, how deep, and the direction from p to q. */
 function touch(p, q) {
-  const reach = Math.hypot(p.hw, p.hh) + Math.hypot(q.hw, q.hh);
-  if (!p.wall && !q.wall && Math.hypot(p.x - q.x, p.y - q.y) > reach) return [];
+  if (!p.wall && !q.wall && Math.hypot(p.x - q.x, p.y - q.y) > p.r + q.r) return [];
   let best = null;
-  for (const [r, o, sign] of [[p, q, 1], [q, p, -1]]) {
-    const c = Math.cos(r.a), s = Math.sin(r.a), far = corners(o);
-    for (const [nx, ny, half, side] of [[c, s, r.hw, r.hh], [-c, -s, r.hw, r.hh], [-s, c, r.hh, r.hw], [s, -c, r.hh, r.hw]]) {
-      const gap = Math.min(...far.map(([x, y]) => (x - r.x) * nx + (y - r.y) * ny)) - half;
-      if (gap > 0) return [];
-      if (!best || gap > best.gap + 0.05) best = { gap, nx, ny, half, side, r, far, sign };
-    }
+  for (const [r, o, sign] of [[p, q, 1], [q, p, -1]]) for (let i = 0; i < r.at.length; i++) {
+    const a = r.at[i], b = r.at[(i + 1) % r.at.length], long = Math.hypot(b[0] - a[0], b[1] - a[1]), tx = (b[0] - a[0]) / long, ty = (b[1] - a[1]) / long;
+    let gap = Infinity;
+    for (const [x, y] of o.at) gap = Math.min(gap, (x - a[0]) * ty - (y - a[1]) * tx);
+    if (gap > 0) return [];
+    if (!best || gap > best.gap + 0.05) best = { gap, a, tx, ty, long, o, sign };
   }
-  // The edge of the other box that faces this one, cut to this side's length.
-  const { nx, ny, r, far, half, side, sign } = best, tx = -ny, ty = nx;
-  const edge = far.map((v, i) => [v, far[(i + 1) % 4]]).sort((e, f) => {
-    const depth = ([u, v]) => (u[0] + v[0]) * nx + (u[1] + v[1]) * ny;
-    return depth(e) - depth(f);
-  })[0];
-  let [u, v] = edge;
-  for (const k of [1, -1]) {
-    const du = k * ((u[0] - r.x) * tx + (u[1] - r.y) * ty) - side, dv = k * ((v[0] - r.x) * tx + (v[1] - r.y) * ty) - side;
+  // The edge of the other shape that faces this one, cut to this edge's length.
+  const { a, tx, ty, long, o, sign } = best, nx = ty, ny = -tx;
+  let u, v, facing = Infinity;
+  o.at.forEach((e, i) => {
+    const f = o.at[(i + 1) % o.at.length], d = ((f[1] - e[1]) * nx - (f[0] - e[0]) * ny) / Math.hypot(f[0] - e[0], f[1] - e[1]);
+    if (d < facing) [facing, u, v] = [d, e, f];
+  });
+  for (const past of [([x, y]) => -((x - a[0]) * tx + (y - a[1]) * ty), ([x, y]) => (x - a[0]) * tx + (y - a[1]) * ty - long]) {
+    const du = past(u), dv = past(v);
     if (du > 0 && dv > 0) return [];
     const cut = du / (du - dv), mid = [u[0] + (v[0] - u[0]) * cut, u[1] + (v[1] - u[1]) * cut];
     if (du > 0) u = mid; else if (dv > 0) v = mid;
   }
-  return [u, v].map(([x, y]) => ({ p, q, x, y, nx: nx * sign, ny: ny * sign, gap: (x - r.x) * nx + (y - r.y) * ny - half, pn: 0, pt: 0 })).filter(c => c.gap <= 0);
+  return [u, v].map(([x, y]) => ({ p, q, x, y, nx: nx * sign, ny: ny * sign, gap: (x - a[0]) * nx + (y - a[1]) * ny, pn: 0, pt: 0 })).filter(c => c.gap <= 0);
 }
 
 function step(h) {
-  const W = innerWidth, H = innerHeight, all = [...bodies, wall(W / 2, H + 500, W * 2, 500), wall(-500, 0, 500, H * 4), wall(W + 500, 0, 500, H * 4)], hits = [];
+  const W = innerWidth, H = innerHeight, all = [...bodies, wall(W / 2, H + 500, W * 4, 1000), wall(-500, 0, 1000, H * 8), wall(W + 500, 0, 1000, H * 8)], hits = [];
+  all.forEach(place);
   for (const b of bodies) if (b.loose) { b.vx += 2400 * Math.sin(lean) * h; b.vy += 2400 * Math.cos(lean) * h; }
   if (held) {   // a stiff spring to the pointer
     const { b, lx, ly, x, y } = held, c = Math.cos(b.a), s = Math.sin(b.a), rx = c * lx - s * ly, ry = s * lx + c * ly;
@@ -130,18 +134,83 @@ function tick(now) {
 function advance(passed) {
   clock += passed;
   // The page rocks by itself at first, then leans towards the pointer.
-  const want = clock < 1 ? 0 : clock < 5 ? 0.75 * Math.sin((clock - 1) * 2.3) : steer === null ? 0 : (steer / innerWidth - 0.5) * 1.5;
+  const want = clock < 0.7 ? 0 : clock < 4.8 ? 0.75 * Math.sin((clock - 0.7) * 2.3) : steer === null ? 0 : (steer / innerWidth - 0.5) * 1.5;
   lean += (want - lean) * Math.min(1, passed * 6);
-  // The letters go first and knock the rest loose; whatever they miss lets go soon after.
-  bodies.forEach((b, i) => { if (!b.loose && clock > (b.el.matches('h1 span') ? 0.09 * ((i * 7) % 10) : 1.3 + 0.03 * i)) loosen(b); });
+  // The letters go first and knock the rest loose; whatever they miss lets go right after.
+  bodies.forEach((b, i) => { if (!b.loose && clock > (b.el.matches('h1 span') ? 0.03 * ((i * 7) % 11) : 0.4 + 0.02 * i)) loosen(b); });
   for (let i = 0; i < 4; i++) step(passed / 4);
+}
+
+// MARK: The desktop, in pieces
+
+const screen = document.querySelector('.screen'), first = new Image();
+let layer = null;
+first.src = 'desktop.jpg';
+
+/** The part of a shape on one side of a line through (x, y): where (nx, ny) points. */
+function cut(shape, x, y, nx, ny) {
+  const out = [], side = ([a, b]) => (a - x) * nx + (b - y) * ny;
+  shape.forEach((p, i) => {
+    const q = shape[(i + 1) % shape.length], d = side(p), e = side(q);
+    if (d >= 0) out.push(p);
+    if (d * e < 0) out.push([p[0] + (q[0] - p[0]) * d / (d - e), p[1] + (q[1] - p[1]) * d / (d - e)]);
+  });
+  return out;
+}
+/** Shatters the screen from a point, like glass: cracks run outwards, and rings cross them. */
+function shatter() {
+  const box = screen.getBoundingClientRect(), W = box.width, H = box.height, rim = screen.clientLeft, dense = Math.min(2, devicePixelRatio || 1);
+  const whole = document.createElement('canvas'), g = whole.getContext('2d');
+  whole.width = W * dense; whole.height = H * dense; g.scale(dense, dense);
+  g.beginPath(); g.roundRect(0, 0, W, H, parseFloat(getComputedStyle(screen).borderRadius)); g.clip();
+  g.fillStyle = '#120c2b'; g.fillRect(0, 0, W, H);
+  g.drawImage(film.readyState > 1 ? film : first, rim, rim, W - 2 * rim, H - 2 * rim);
+
+  const x = W * (0.42 + 0.16 * Math.random()), y = H * 0.3, rays = 9, turn = Math.random(), shapes = [];
+  const angle = k => (k + turn + 0.5 * Math.sin(k * 5.3 + turn * 9) * (k % rays ? 1 : 0)) * 2 * Math.PI / rays;
+  for (let k = 0; k < rays; k++) {
+    const from = angle(k), to = k === rays - 1 ? angle(0) + 2 * Math.PI : angle(k + 1), mid = (from + to) / 2, c = Math.cos(mid), s = Math.sin(mid);
+    let part = cut(cut([[0, 0], [W, 0], [W, H], [0, H]], x, y, -Math.sin(from), Math.cos(from)), x, y, Math.sin(to), -Math.cos(to));
+    for (const ring of [0.2, 0.42].map(d => W * d * (0.8 + 0.4 * Math.random()))) {
+      shapes.push(cut(part, x + c * ring, y + s * ring, -c, -s));
+      part = cut(part, x + c * ring, y + s * ring, c, s);
+    }
+    shapes.push(part);
+  }
+  layer = document.createElement('div');
+  layer.className = 'shards'; layer.setAttribute('aria-hidden', 'true');
+  const pieces = [];
+  for (const shape of shapes) {
+    let area = 0, cx = 0, cy = 0;
+    shape.forEach(([a, b], i) => { const [c, d] = shape[(i + 1) % shape.length], k = a * d - c * b; area += k / 2; cx += (a + c) * k / 6; cy += (b + d) * k / 6; });
+    cx /= area; cy /= area;
+    if (box.top + cy > innerHeight - 10 || box.top + cy < 0) continue;
+    const xs = shape.map(p => p[0]), ys = shape.map(p => p[1]), l = Math.min(...xs), t = Math.min(...ys), w = Math.max(...xs) - l, h = Math.max(...ys) - t;
+    if (area < 300 || area < 0.06 * (w * w + h * h)) continue;   // a sliver
+    const el = document.createElement('canvas'), e = el.getContext('2d');
+    el.width = Math.ceil(w * dense); el.height = Math.ceil(h * dense);
+    e.scale(dense, dense); e.translate(-l, -t); e.drawImage(whole, 0, 0, W, H);
+    e.beginPath(); shape.forEach(p => e.lineTo(...p)); e.closePath(); e.strokeStyle = 'rgba(255,255,255,.55)'; e.lineWidth = 2; e.stroke();   // the glass's edge
+    el.dataset.fall = '';
+    el.style.cssText = `left:${box.left + l}px;top:${box.top + t}px;width:${w}px;height:${h}px;transform-origin:${cx - l}px ${cy - t}px;clip-path:polygon(${shape.map(p => `${p[0] - l}px ${p[1] - t}px`)})`;
+    layer.append(el);
+    const b = body(el, box.left + cx, box.top + cy, Math.sqrt(area), Math.sqrt(area), shape.map(p => [p[0] - cx, p[1] - cy]));
+    const far = Math.hypot(cx - x, cy - y) || 1, kick = 340 * Math.exp(-far / W * 2);
+    loosen(b);
+    Object.assign(b, { vx: (cx - x) / far * kick, vy: (cy - y) / far * kick - 60, va: (Math.random() - 0.5) * 3 });
+    pieces.push(b);
+  }
+  document.body.append(layer);
+  return pieces;
 }
 
 function smash() {
   if (frame) return;
   clearTimeout(mending); mend();
-  bodies = [...document.querySelectorAll('[data-fall]')].map(body).filter(b => b.y - b.hh < innerHeight && b.y + b.hh > 0);
+  film.pause();
+  bodies = [...document.querySelectorAll('[data-fall]')].filter(el => el !== screen).map(boxed).filter(b => b.y - b.r < innerHeight && b.y + b.r > 0);
   root.classList.add('broken');
+  bodies.push(...shatter());
   for (const b of bodies) b.el.style.transform = 'translate(0)';
   $('back').hidden = false; $('back').focus({ preventScroll: true });
   clock = lean = 0; steer = null; last = performance.now();
@@ -151,6 +220,7 @@ function mend() {
   for (const b of bodies) b.el.style.transform = '';
   root.classList.remove('broken', 'mending');
   bodies = [];
+  layer?.remove(); layer = null;
 }
 function restore() {
   if (!frame) return;
@@ -159,7 +229,7 @@ function restore() {
   root.classList.add('mending');
   for (const b of bodies) b.el.style.transform = 'translate(0) rotate(0)';
   $('back').hidden = true; $('break').focus({ preventScroll: true });
-  mending = setTimeout(mend, 750);
+  mending = setTimeout(() => { mend(); if (!calm.matches) film.play().catch(() => {}); }, 750);
 }
 
 $('break').onclick = smash;

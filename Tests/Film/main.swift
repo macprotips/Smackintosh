@@ -1,5 +1,5 @@
 // Films a style off screen on a made-up desktop, for the website: film <style|still> <seconds>. Writes .build/film-<style>.mp4.
-// Seconds used: break 11, hole 46, melt 9, paper 6, pixels 10.
+// Seconds used: break 11 (cut to start at 1.85), hole 46, melt 9, paper 6, pixels 10.
 import AppKit
 import Metal
 import SpriteKit
