@@ -1,0 +1,8 @@
+.DS_Store
+*.app
+Old versions/
+Tests/.build/
+# Private: pictures of a real desktop, used by the tests
+Tests/Pictures/
+Previews/
+*.dmg
