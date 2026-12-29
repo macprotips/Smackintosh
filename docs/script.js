@@ -174,7 +174,8 @@ function shatter() {
   whole.width = W * dense; whole.height = H * dense; g.scale(dense, dense);
   g.beginPath(); g.roundRect(0, 0, W, H, parseFloat(getComputedStyle(screen).borderRadius)); g.clip();
   g.fillStyle = '#120c2b'; g.fillRect(0, 0, W, H);
-  g.drawImage(film.readyState > 1 ? film : first, rim, rim, W - 2 * rim, H - 2 * rim);
+  // A film that hasn't started yet may draw as black.
+  g.drawImage(film.readyState > 1 && film.currentTime > 0 ? film : first, rim, rim, W - 2 * rim, H - 2 * rim);
 
   const x = W * (0.42 + 0.16 * Math.random()), y = H * 0.3, rays = 9, turn = Math.random(), shapes = [];
   const angle = k => (k + turn + 0.5 * Math.sin(k * 5.3 + turn * 9) * (k % rays ? 1 : 0)) * 2 * Math.PI / rays;
