@@ -16,7 +16,7 @@ for (const el of document.querySelectorAll('p, h2')) {
 const styles = ['Break', 'Black Hole', 'Melt', 'Paper', 'Pixels'], verbs = ['Break', 'Swallow', 'Melt', 'Crumple', 'Pixelate'];
 const film = $('film');
 let current = 0;
-const file = n => styles[n].toLowerCase().replace(' ', '-') + '.mp4?2';
+const file = n => styles[n].toLowerCase().replace(' ', '-') + '.mp4?3';
 function show(n, play = true) {
   current = n;
   film.src = file(n);
@@ -157,7 +157,7 @@ function advance(passed) {
 
 const screen = document.querySelector('.screen'), first = new Image();
 let layer = null;
-first.src = 'desktop.jpg';
+first.src = 'desktop.jpg?2';
 
 /** The part of a shape on one side of a line through (x, y): where (nx, ny) points. */
 function cut(shape, x, y, nx, ny) {

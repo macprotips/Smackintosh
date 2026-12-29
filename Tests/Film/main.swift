@@ -33,19 +33,13 @@ func put(_ i: NSImage, _ r: CGRect) { i.draw(in: r, from: .zero, operation: .sou
 
 // MARK: The desktop
 
-/// Dusk over the hills.
-let wallpaper = draw(size) { c in
-    NSGradient(colorsAndLocations: (color(0x2B3A78), 0), (color(0x8A5A9C), 0.4), (color(0xF08A6C), 0.72), (color(0xFFD08A), 1))!
-        .draw(in: CGRect(x: 0, y: 0, width: size.width, height: 620), angle: 90)
-    NSGradient(starting: color(0xFFF3C9), ending: color(0xFFC36B, 0))!.draw(fromCenter: CGPoint(x: 820, y: 455), radius: 40, toCenter: CGPoint(x: 820, y: 455), radius: 330, options: [])
-    color(0xFFF6DC).setFill(); NSBezierPath(ovalIn: CGRect(x: 776, y: 411, width: 88, height: 88)).fill()
-    for (y, tall, long, shift, top, bottom) in [(500.0, 46.0, 210.0, 0.4, 0xC9708A, 0xA95C88), (570, 54, 260, 2.2, 0x8A4C86, 0x643C7C), (650, 48, 320, 4.0, 0x4E3272, 0x35265E), (725, 34, 380, 1.0, 0x261D4C, 0x171334)] {
-        let p = NSBezierPath(); p.move(to: CGPoint(x: 0, y: size.height))
-        for x in stride(from: 0.0, through: size.width, by: 4) { p.line(to: CGPoint(x: x, y: y - tall * sin(x / long + shift) - tall * 0.35 * sin(x / long * 2.7 + shift * 3))) }
-        p.line(to: CGPoint(x: size.width, y: size.height)); p.close()
-        NSGradient(starting: color(top), ending: color(bottom))!.draw(in: p, angle: 90)
-    }
-}
+let wallpaper = dunes(CGSize(width: wide, height: high), DuneView(from: [700, 900], above: 12, facing: 1.6, pitch: -0.05, zoom: 2, sun: [0.1, 0.26], warmth: 0.3))
+let holiday = [DuneView(from: [1200, 900], above: 12, facing: 1.7, pitch: -0.03, zoom: 2, sun: [0.2, 0.28], warmth: 0.3),
+               DuneView(from: [300, 100], above: 20, facing: 1.1, pitch: -0.08, zoom: 2.4, sun: [2.6, 0.25], warmth: 0.6),
+               DuneView(from: [1210, 1080], above: 10, facing: 1.75, pitch: -0.04, zoom: 2, sun: [0.2, 0.25], warmth: 0.1),
+               DuneView(from: [1200, 900], above: 12, facing: -1.5, pitch: -0.04, zoom: 2, sun: [0, 0.28], warmth: 0.8),
+               DuneView(from: [-200, 500], above: 16, facing: -0.7, pitch: -0.06, zoom: 2.8, sun: [0.9, 0.3], warmth: 0.2),
+               DuneView(from: [300, 1300], above: 10, facing: 1.5, pitch: -0.03, zoom: 2.2, sun: [3.3, 0.25], warmth: 0.5)].map { dunes(CGSize(width: 316, height: 256), $0) }
 
 let folder = NSWorkspace.shared.icon(for: .folder), page = NSWorkspace.shared.icon(for: .plainText), photo = NSWorkspace.shared.icon(for: .jpeg), film = NSWorkspace.shared.icon(for: .movie)
 let files: [(String, NSImage)] = [("Holiday", folder), ("Taxes", folder), ("Old Mac", folder), ("Really Old Mac", folder), ("To do.txt", page), ("IMG_1984.jpg", photo),
@@ -81,16 +75,9 @@ let windows = [
     },
     window(CGRect(x: 330, y: 92, width: 540, height: 350), "Holiday", 0xFFFFFF) {
         for i in 0..<6 {
-            let r = CGRect(x: 22 + CGFloat(i % 3) * 169, y: 58 + CGFloat(i / 3) * 142, width: 158, height: 128), p = NSBezierPath(roundedRect: r, xRadius: 7, yRadius: 7)
-            let (sky, land) = [(0x8FD3F4, 0x2E8B8B), (0xFFB199, 0xC2475A), (0xB8E986, 0x3F7D3A), (0xFFE29A, 0xE08E45), (0xA8B8F8, 0x46529C), (0xF6C1E0, 0x9B4F96)][i]
-            NSGraphicsContext.saveGraphicsState(); p.addClip()
-            NSGradient(starting: color(sky), ending: .white)!.draw(in: r, angle: 90)
-            color(0xFFFFFF, 0.9).setFill(); NSBezierPath(ovalIn: CGRect(x: r.minX + 20 + CGFloat(i * 37 % 90), y: r.minY + 20, width: 24, height: 24)).fill()
-            for (k, a) in [(0.0, 0.55), (1.0, 1.0)] {
-                let m = NSBezierPath(); m.move(to: CGPoint(x: r.minX, y: r.maxY))
-                for x in stride(from: 0.0, through: 160, by: 4) { m.line(to: CGPoint(x: r.minX + x, y: r.minY + 78 + k * 20 - 16 * sin(x / 26 + Double(i) * 1.7 + k * 2))) }
-                m.line(to: CGPoint(x: r.maxX, y: r.maxY)); color(land, a).setFill(); m.fill()
-            }
+            let r = CGRect(x: 22 + CGFloat(i % 3) * 169, y: 58 + CGFloat(i / 3) * 142, width: 158, height: 128)
+            NSGraphicsContext.saveGraphicsState(); NSBezierPath(roundedRect: r, xRadius: 7, yRadius: 7).addClip()
+            put(holiday[i], r)
             NSGraphicsContext.restoreGraphicsState()
         }
     }]
