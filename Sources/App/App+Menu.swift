@@ -152,13 +152,19 @@ extension App {
         RunLoop.main.add(laterClock!, forMode: .common)
     }
 
-    /// Waits until somebody is using the Mac, and no call, full-screen app or drag is in the way. Given up after an hour.
+    /// What would make a surprise unwelcome.
+    struct Moment {
+        var locked = false, listening = false, pressed = false, showing = true, asking = false
+        var isGood: Bool { !locked && !listening && !pressed && showing && !asking }
+    }
+
+    /// Waits until somebody is using the Mac, and no call, full-screen app, drag or question is in the way. Given up after an hour.
     private func checkLater() {
         if let laterAt, Date().timeIntervalSince(laterAt) > 3600 { return cancelLater() }
         guard let laterAt, Date() >= laterAt, !busy,
               CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: .mouseMoved) < 3 else { return }
-        guard !locked, !Self.isListening, NSEvent.pressedMouseButtons == 0, let target, Desktop.isShowing(on: target.displayID),
-              NSWorkspace.shared.frontmostApplication.map(Self.isPrompt) != true else { return }
+        guard Moment(locked: locked, listening: Self.isListening, pressed: NSEvent.pressedMouseButtons != 0,
+                     showing: target.map { Desktop.isShowing(on: $0.displayID) } ?? false, asking: Self.isAsking).isGood else { return }
         cancelLater()
         Task { await drop(seconds: settings.double(forKey: "seconds"), surprise: true) }
     }

@@ -10,9 +10,7 @@ import AppKit
     init?(on screen: NSScreen) async {
         let area = CGDisplayBounds(screen.displayID)
         guard !Self.isOut, let here = CGEvent(source: nil)?.location, let f = Desktop.dockFrames(in: area)?.slab else { return nil }
-        // Beside the Dock, so no icon grows, and clear of hot corners.
-        let x = max(f.minX - 40, 20), y = max(f.minY - 40, 60)
-        let local = f.width > f.height ? CGPoint(x: x, y: area.height - 1) : CGPoint(x: f.midX < area.width / 2 ? 0 : area.width - 1, y: y)
+        let local = Self.spot(beside: f, in: area.size)
         home = here
         spot = CGPoint(x: area.minX + local.x, y: area.minY + local.y)
 
@@ -32,6 +30,12 @@ import AppKit
             try? await Task.sleep(for: .milliseconds(10))
         }
         try? await Task.sleep(for: .seconds(0.35))   // slide-in animation
+    }
+
+    /// On the Dock's screen edge but beside it, so no icon grows, and clear of hot corners.
+    nonisolated static func spot(beside dock: CGRect, in screen: CGSize) -> CGPoint {
+        let x = max(dock.minX - 40, 20), y = max(dock.minY - 40, 60)
+        return dock.width > dock.height ? CGPoint(x: x, y: screen.height - 1) : CGPoint(x: dock.midX < screen.width / 2 ? 0 : screen.width - 1, y: y)
     }
 
     private func letGo() {

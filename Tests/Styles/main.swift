@@ -9,7 +9,7 @@ import SpriteKit
 ///     styles menu                     prints the menu
 ///     styles hint                     draws the steering hints
 ///     styles intro                    draws the intro window in every state
-///     styles safety                   checks time limits and the keys that end a surprise
+///     styles safety                   checks when a drop may start and must end, and what a click opens
 ///     styles message                  checks what's said when a style can't start
 ///
 /// Seconds count from when the style is ready for input. Exits with 1 if a check fails.
@@ -47,6 +47,49 @@ exit(failed ? 1 : 0)
     press()
     check(ended == 1, "then any key ends a surprise")
     print("microphone in use:", App.isListening)
+
+    // A surprise waits for a good moment.
+    check(App.Moment().isGood, "a surprise starts when nothing is in the way")
+    for (bad, why) in [(App.Moment(locked: true), "a locked screen"), (.init(listening: true), "a call"), (.init(pressed: true), "a drag"), (.init(showing: false), "a full-screen app"), (.init(asking: true), "a question")] {
+        check(!bad.isGood, "it waits for \(why)")
+    }
+    func windows(_ owner: String, _ alpha: Double = 1) -> [[String: Any]] { [["kCGWindowOwnerName": "Finder"], ["kCGWindowOwnerName": owner, "kCGWindowAlpha": alpha]] }
+    check(["SecurityAgent", "UserNotificationCenter", "CoreServicesUIAgent"].allSatisfy { App.hasQuestion(windows($0)) }, "the system's questions are noticed")
+    check(!App.hasQuestion(windows("Safari")) && !App.hasQuestion(windows("SecurityAgent", 0)) && !App.hasQuestion([]), "other windows, or unseen ones, aren't questions")
+
+    // What's dragged out of a window can't be dropped behind the picture.
+    var inWindow = false
+    func through(_ over: Bool, _ pressed: Bool) -> Bool { Guest.goesThrough(over: over, pressed: pressed, &inWindow) }
+    check(through(true, false) && through(true, true) && !through(false, true), "a drag stops at the window's edge")
+    check(through(true, true) && !through(false, false) && !through(true, true), "and one from the picture doesn't enter a window")
+
+    // The Dock is called from its own edge, beside it and away from the corners.
+    let screen = CGSize(width: 1352, height: 878)
+    for (dock, edge) in [(CGRect(x: 200, y: 810, width: 950, height: 60), CGPoint(x: 160, y: 877)), (CGRect(x: 0, y: 810, width: 1352, height: 60), CGPoint(x: 20, y: 877)),
+                         (CGRect(x: 4, y: 140, width: 60, height: 600), CGPoint(x: 0, y: 100)), (CGRect(x: 1288, y: 10, width: 60, height: 860), CGPoint(x: 1351, y: 60))] {
+        let spot = DockCall.spot(beside: dock, in: screen)
+        check(spot == edge && CGRect(origin: .zero, size: screen).contains(spot) && !dock.contains(spot), "a hidden Dock is called at \(spot)")
+    }
+
+    // What an icon opens. Nothing is opened here.
+    let element = AXUIElementCreateApplication(getpid()), files = FileManager.default, folder = files.temporaryDirectory.appendingPathComponent("smackintosh-\(getpid())")
+    try! files.createDirectory(at: folder, withIntermediateDirectories: true)
+    defer { try? files.removeItem(at: folder) }
+    let note = folder.appendingPathComponent("note.txt"), alias = folder.appendingPathComponent("link"), finder = "/System/Library/CoreServices/Finder.app"
+    try! Data("x".utf8).write(to: note)
+    try! files.createSymbolicLink(at: alias, withDestinationURL: note)
+    check(App.target(element, nil, folder).map { $0.app.path == finder && !$0.isDockFolder } == true, "a folder opens in Finder")
+    check(App.target(element, "AXFolderDockItem", folder)?.isDockFolder == true, "one in the Dock is told apart")
+    check(App.target(element, nil, note).map { $0.app.pathExtension == "app" && $0.app.path != finder && $0.url?.lastPathComponent == "note.txt" } == true, "a file opens in its app")
+    check(App.target(element, nil, alias)?.url?.lastPathComponent == "note.txt", "an alias leads to its file")
+    check(App.target(element, nil, URL(fileURLWithPath: "/System/Applications/Calculator.app"))?.app.lastPathComponent == "Calculator.app", "an app opens itself")
+    check(App.target(element, nil, folder.appendingPathComponent("gone")) == nil, "a file that's gone opens nothing")
+    check(!App.isGone(note) && App.isGone(folder.appendingPathComponent("gone")), "only a file that's gone counts as gone")
+
+    // Which menu bar item is under the pointer.
+    func item(_ x: CGFloat, _ width: CGFloat) -> App.MenuItem { .init(frame: CGRect(x: x, y: 0, width: width, height: 24), element: element, isExtra: false) }
+    let items = [item(0, 300), item(100, 40), item(400, 40)]
+    check(App.item(at: 110, in: items)?.frame.minX == 100 && App.item(at: 50, in: items)?.frame.minX == 0 && App.item(at: 350, in: items) == nil, "a click finds the menu under it, or none")
 }
 
 // MARK: Styles

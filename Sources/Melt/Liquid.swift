@@ -370,6 +370,7 @@ final class Liquid: Painter {
             var left = Int(owed / Self.step)
             owed -= Float(left) * Self.step
             u.passed = Float(left) * Self.step
+            let hit = left > 0 ? kick : 0
             while left > 0 {
                 u.time = now - Float(left) * Self.step
                 u.kick = kick
@@ -378,7 +379,7 @@ final class Liquid: Painter {
                 run("wipe", cells); run("scatter", particles); run("solve", cells); run("gather", particles)
                 left -= 1
             }
-            u.kick = 0
+            u.kick = hit * 0.6   // the icons jump with the liquid, not out of it
             u.time = now
             share()
             if u.pieces > 0 { run("float_", MTLSize(width: Int(u.pieces), height: 1, depth: 1)) }

@@ -174,7 +174,7 @@ struct Water {
         if wanted > 0 || level > 0 || slap > 0 || drain > 0 {
             heard = true
             if level == 0 { pan = side }
-            for i in 0..<count {
+            for _ in 0..<count {
                 level += (wanted - level) * 0.002   // 10 ms, so steps don't click
                 pan += (side - pan) * 0.0005
                 // A sudden rise is a wave hitting a wall.

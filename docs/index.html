@@ -12,16 +12,17 @@
 <meta name="theme-color" content="#ffcf4a">
 <link rel="icon" href="icon.png">
 <link rel="stylesheet" href="style.css?8">
+<noscript><style>#break { display: none; }</style></noscript>
 </head>
 <body>
 <main>
-  <h1 aria-label="Smackintosh"></h1>
+  <h1 aria-label="Smackintosh">Smackintosh</h1>
   <p class="line">Wreck your Mac desktop. Then put it all back.</p>
   <div class="go">
     <a class="button" data-fall href="https://github.com/macprotips/Smackintosh/releases/latest/download/Smackintosh.dmg">Download for Mac</a>
     <button class="button plain" data-fall id="break" type="button">Break this page</button>
   </div>
-  <div class="screen" data-fall><video id="film" muted playsinline poster="desktop.jpg?2" width="1280" height="800" aria-label="Smackintosh running on a sample desktop"></video></div>
+  <div class="screen" data-fall><video id="film" src="break.mp4?3" preload="none" controls muted playsinline poster="desktop.jpg?2" width="1280" height="800" aria-label="Smackintosh running on a sample desktop"></video></div>
   <div class="styles" id="styles" role="group" aria-label="Styles"></div>
 </main>
 <section>
@@ -43,6 +44,6 @@
   <p>Inspired by Newton Virus by Troika, 2005.</p>
 </footer>
 <button class="button back" id="back" type="button" hidden>Put it back</button>
-<script src="script.js?10"></script>
+<script src="script.js?11"></script>
 </body>
 </html>

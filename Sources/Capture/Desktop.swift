@@ -22,12 +22,20 @@ struct Desktop {
     var picture: CGImage?   // everything, as it looked
 
     enum Failure: LocalizedError {
-        case noDisplay, hidden
+        case noDisplay, hidden, asked
         var errorDescription: String? {
-            self == .hidden ? "Your desktop isn’t showing" : "This display can’t be captured"
+            switch self {
+            case .noDisplay: "This display can’t be captured"
+            case .hidden: "Your desktop isn’t showing"
+            case .asked: "Your Mac is asking you something"
+            }
         }
         var recoverySuggestion: String? {
-            self == .hidden ? "Leave full screen, then choose Launch Now again." : "Wait a moment, then choose Launch Now again."
+            switch self {
+            case .noDisplay: "Wait a moment, then choose Launch Now again."
+            case .hidden: "Leave full screen, then choose Launch Now again."
+            case .asked: "Answer it first, then choose Launch Now again."
+            }
         }
     }
 

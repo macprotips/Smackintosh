@@ -41,7 +41,7 @@ extension App {
         }
 
         // Things may have changed while the pictures were taken: never over a password prompt or a full-screen app.
-        guard !locked, Desktop.isShowing(on: screen.displayID), NSWorkspace.shared.frontmostApplication.map(Self.isPrompt) != true, NSScreen.screens.contains(where: { $0.displayID == screen.displayID && $0.frame == screen.frame }) else {
+        guard !locked, Desktop.isShowing(on: screen.displayID), !Self.isAsking, NSScreen.screens.contains(where: { $0.displayID == screen.displayID && $0.frame == screen.frame }) else {
             watchdog = nil
             dockCall = nil
             busy = false
@@ -83,10 +83,9 @@ extension App {
 
     /// Ends the drop when the system has a question, which would be hidden behind it. Such windows don't always bring an app to the front.
     private func watchForPrompts() {
-        let before = Self.promptWindows()
         prompts = Timer(timeInterval: 1, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated {
-                guard let self, self.overlay != nil, !Self.promptWindows().isSubset(of: before) else { return }
+                guard let self, self.overlay != nil, Self.isAsking else { return }
                 Self.log.notice("ended: the system has a question")
                 self.tidyUp()
             }
@@ -94,11 +93,15 @@ extension App {
         RunLoop.main.add(prompts!, forMode: .common)
     }
 
-    private static func promptWindows() -> Set<CGWindowID> {
+    /// Whether the system is asking something, such as a password or a permission.
+    static var isAsking: Bool {
+        NSWorkspace.shared.frontmostApplication.map(isPrompt) == true
+            || hasQuestion(CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as? [[String: Any]] ?? [])
+    }
+
+    static func hasQuestion(_ windows: [[String: Any]]) -> Bool {
         let askers = ["SecurityAgent", "UserNotificationCenter", "CoreServicesUIAgent", "coreautha", "universalAccessAuthWarn"]
-        return Set((CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as? [[String: Any]] ?? []).compactMap {
-            askers.contains($0[kCGWindowOwnerName as String] as? String ?? "") && $0[kCGWindowAlpha as String] as? Double ?? 1 > 0 ? $0[kCGWindowNumber as String] as? CGWindowID : nil
-        })
+        return windows.contains { askers.contains($0[kCGWindowOwnerName as String] as? String ?? "") && $0[kCGWindowAlpha as String] as? Double ?? 1 > 0 }
     }
 
     private static func explain(_ error: any Error) {
@@ -119,6 +122,7 @@ extension App {
         let style = style
         var failure: (any Error)?
         guard Desktop.isShowing(on: screen.displayID) else { throw Desktop.Failure.hidden }
+        guard !Self.isAsking else { throw Desktop.Failure.asked }
         if style == .paper {   // takes a few seconds the first time
             statusItem?.button?.appearsDisabled = true
             let size = screen.frame.size

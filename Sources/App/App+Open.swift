@@ -122,6 +122,10 @@ extension App {
         let kind = get(element, kAXSubroleAttribute) as? String
         if kind == "AXTrashDockItem" { return Target(element: element, app: finder, url: nil, patience: 0.6) }
         guard kind != "AXMinimizedWindowDockItem", let found = get(element, kAXURLAttribute) as? URL else { return nil }
+        return target(element, kind, found)
+    }
+
+    nonisolated static func target(_ element: AXUIElement, _ kind: String?, _ found: URL) -> Target? {
         let url = (try? URL(resolvingAliasFileAt: found, options: [.withoutUI, .withoutMounting])) ?? found
         guard let values = try? url.resourceValues(forKeys: [.isDirectoryKey, .isPackageKey, .isApplicationKey]) else { return nil }
         if values.isApplication == true { return Target(element: element, app: url, url: url, patience: 0.2) }
@@ -157,7 +161,7 @@ extension App {
         Task {
             let items = await menuItems?.value ?? [], front = NSWorkspace.shared.menuBarOwningApplication
             guard overlay != nil else { return }
-            let item = items.filter { $0.frame.minX <= p.x && p.x <= $0.frame.maxX }.min { $0.frame.width < $1.frame.width }
+            let item = Self.item(at: p.x, in: items)
             if let item, item.isExtra || front == home {
                 (scene as? CollapseScene)?.light(item.frame.offsetBy(dx: -corner.x, dy: -corner.y), on: node)
                 return showMenu(of: item.element, kAXPressAction, from: nil)
@@ -175,6 +179,11 @@ extension App {
             }
             tidyUp()
         }
+    }
+
+    /// The narrowest there, as some apps' items overlap.
+    static func item(at x: CGFloat, in items: [MenuItem]) -> MenuItem? {
+        items.filter { $0.frame.minX <= x && x <= $0.frame.maxX }.min { $0.frame.width < $1.frame.width }
     }
 
     /// Opens a real menu, then shows whatever is chosen from it.
@@ -334,7 +343,7 @@ extension App {
     }
 
     /// Moved to the Trash, say. Not being allowed to look doesn't count.
-    nonisolated private static func isGone(_ url: URL) -> Bool {
+    nonisolated static func isGone(_ url: URL) -> Bool {
         var info = stat()
         return lstat(url.path, &info) != 0 && errno == ENOENT
     }

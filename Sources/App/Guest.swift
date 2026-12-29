@@ -149,9 +149,14 @@ import ScreenCaptureKit
     func steer(_ mouse: CGPoint, pressed: Bool) {
         let p = CGPoint(x: mouse.x - overlay.frame.minX, y: mouse.y - overlay.frame.minY)
         let over = panes.values.contains { $0.visible.contains(p) && ($0.kind == .menu || keep?.contains(p) != true) }
-        if !pressed { inWindow = over }
-        let through = over && inWindow
+        let through = Self.goesThrough(over: over, pressed: pressed, &inWindow)
         if overlay.ignoresMouseEvents != through { overlay.ignoresMouseEvents = through }
+    }
+
+    /// `inWindow` remembers whether the button went down over a window.
+    static func goesThrough(over: Bool, pressed: Bool, _ inWindow: inout Bool) -> Bool {
+        if !pressed { inWindow = over }
+        return over && inWindow
     }
 
     /// Measures a new window, then lets it show.

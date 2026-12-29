@@ -62,7 +62,8 @@ kernel void spring(constant U &u [[buffer(0)]], device Cube *cubes [[buffer(1)]]
     float2 p = placeOf(i, u), h = from[i];
     device Cube &k = cubes[i];
     float dt = u.passed;
-    atomic_store_explicit(&shade[i], 0, memory_order_relaxed);
+    // Cast anew every frame, until the cubes fly home: then what's left fades.
+    atomic_store_explicit(&shade[i], u.home > 0.0 ? uint(float(atomic_load_explicit(&shade[i], memory_order_relaxed)) * exp(-9.0 * dt)) : 0, memory_order_relaxed);
 
     // Columns are springs that pull on their neighbours, so a push travels on as a wave.
     float around = 0.0;

@@ -40,6 +40,7 @@ Styles melt icons tilt 9 1,3,8
 Styles melt light none 8 2,7.5,8.7,9.3,10,10.4
 Styles melt light flip 7 3.4,4.5,6.9
 Styles melt big slap 1.2 1.2,1.6,2.5,3.3
+Styles melt icons slap 6 3.95,4.1,4.25,4.5
 Styles hole icons slap 14 3,8,13
 Styles hole light none 8 2,7
 Styles hole icons end 58 41,43.5,47,57.5
