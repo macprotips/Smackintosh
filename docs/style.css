@@ -37,10 +37,3 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6p
 .broken :is([data-fall], [data-fall] *) { -webkit-user-drag: none; }
 .mending [data-fall] { transition: transform 0.7s cubic-bezier(0.3, 0, 0.2, 1); }
 .broken .shards canvas { position: absolute; pointer-events: auto; }
-
-/* The other styles play on top */
-.locked { overflow: hidden; }
-.effect { position: fixed; inset: 0; z-index: 8; overflow: hidden; touch-action: none; }
-.effect > canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-.can { position: absolute; transform-origin: 50% 100%; will-change: transform; }
-.can svg { display: block; overflow: visible; }

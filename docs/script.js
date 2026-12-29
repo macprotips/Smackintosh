@@ -13,14 +13,13 @@ for (const el of document.querySelectorAll('p, h2')) {
 
 // MARK: The styles. Every film starts and ends on the same desktop, so one runs into the next.
 
-const styles = ['Break', 'Black Hole', 'Melt', 'Paper', 'Pixels'], verbs = ['Break', 'Swallow', 'Melt', 'Crumple', 'Pixelate'];
+const styles = ['Break', 'Black Hole', 'Melt', 'Paper', 'Pixels'];
 const film = $('film');
 let current = 0;
 const file = n => styles[n].toLowerCase().replace(' ', '-') + '.mp4?3';
 function show(n, play = true) {
   current = n;
   film.src = file(n);
-  $('break').textContent = verbs[n] + ' this page';
   if (play) film.play().catch(() => { film.controls = true; });
   [...$('styles').children].forEach((b, i) => b.setAttribute('aria-pressed', i === n));
 }
@@ -33,7 +32,7 @@ film.onended = () => show((current + 1) % styles.length);
 film.controls = calm.matches;
 show(0, !calm.matches);
 
-// MARK: Breaking the page. Solid shapes with spin and friction, after Box2D Lite.
+// MARK: Breaking the page, whichever film shows. Solid shapes with spin and friction, after Box2D Lite.
 
 let bodies = [], frame = 0, last = 0, held = null, clock = 0, mending = 0, lean = 0, steer = null, ground = 0;
 const cross = (ax, ay, bx, by) => ax * by - ay * bx;
@@ -136,14 +135,13 @@ function tick(now) {
   frame = requestAnimationFrame(tick);
   const passed = Math.min(0.033, (now - last) / 1000);
   last = now;
-  if (effect) return play(passed);
   advance(passed);
   for (const b of bodies) if (b.loose) b.el.style.transform = `translate(${b.x - b.x0}px, ${b.y - b.y0}px) rotate(${b.a}rad)`;
 }
 /** The page rocks by itself at first, then leans towards the pointer. */
 function rock(passed) {
   clock += passed;
-  const from = effect ? 2.6 : 0.7, want = clock < from ? 0 : clock < from + 4.1 ? 0.75 * Math.sin((clock - from) * 2.3) : steer === null ? 0 : (steer / innerWidth - 0.5) * 1.5;
+  const want = clock < 0.7 ? 0 : clock < 4.8 ? 0.75 * Math.sin((clock - 0.7) * 2.3) : steer === null ? 0 : (steer / innerWidth - 0.5) * 1.5;
   lean += (want - lean) * Math.min(1, passed * 6);
 }
 function advance(passed) {
@@ -216,81 +214,11 @@ function shatter() {
   return pieces;
 }
 
-// MARK: The other styles
-
-let effect = null, leaving = 0, left = 0;
-const pointer = { x: 0, y: 0, vx: 0, vy: 0, down: false, inside: false };
-
-/** Draws what's on the page: what falls on one canvas, what stays on the other. */
-function photograph(ground) {
-  const W = innerWidth, H = innerHeight, dense = Math.min(2, devicePixelRatio || 1, Math.sqrt(5.2e6 / (W * H)));   // huge windows stay quick
-  const [things, base] = [0, 1].map(() => Object.assign(document.createElement('canvas'), { width: Math.round(W * dense), height: Math.round(H * dense) }));
-  const [on, under] = [things, base].map(c => { const g = c.getContext('2d'); g.scale(dense, dense); return g; });
-  const paper = getComputedStyle(root).backgroundColor, footer = document.querySelector('footer'), boxes = [];
-  under.fillStyle = paper; under.fillRect(0, 0, W, H);
-  under.fillStyle = getComputedStyle(footer).backgroundColor; under.fillRect(0, ground, W, H);
-  function write(g, el, r, css) {
-    g.font = `${css.fontWeight} ${css.fontSize} ${css.fontFamily}`; g.fillStyle = css.color; g.textBaseline = 'alphabetic';
-    const m = g.measureText(el.textContent), middle = el.matches('.word, h1 span') ? 0 : (r.width - m.width) / 2;
-    g.fillText(el.textContent, r.left + middle, r.top + r.height / 2 + (m.fontBoundingBoxAscent - m.fontBoundingBoxDescent) / 2);
-  }
-  for (const el of document.querySelectorAll('[data-fall], footer .word')) {
-    const r = el.getBoundingClientRect(), css = getComputedStyle(el), g = el.closest('footer') ? under : on;
-    if (r.top > H || r.bottom < 0) continue;
-    if (el === screen) {
-      const rim = screen.clientLeft;
-      g.save(); g.beginPath(); g.roundRect(r.left, r.top, r.width, r.height, parseFloat(css.borderRadius)); g.clip();
-      g.fillStyle = css.borderTopColor; g.fillRect(r.left, r.top, r.width, r.height);
-      g.beginPath(); g.roundRect(r.left + rim, r.top + rim, r.width - 2 * rim, r.height - 2 * rim, parseFloat(getComputedStyle(film).borderRadius)); g.clip();
-      g.drawImage(film.readyState > 1 ? film : first, r.left + rim, r.top + rim, r.width - 2 * rim, r.height - 2 * rim); g.restore();
-    } else if (el.matches('button, a')) {
-      const b = parseFloat(css.borderTopWidth);
-      g.beginPath(); g.roundRect(r.left + b / 2, r.top + b / 2, r.width - b, r.height - b, Math.min(r.height / 2, parseFloat(css.borderRadius)) - b / 2);
-      g.fillStyle = css.backgroundColor; g.fill();
-      if (b) { g.strokeStyle = css.borderTopColor; g.lineWidth = b; g.stroke(); }
-      write(g, el, r, css);
-    } else write(g, el, r, css);
-    if (g === on) boxes.push({ x: r.left - 4, y: r.top - 4, w: r.width + 8, h: r.height + 8 });
-  }
-  return { W, H, dense, ground, things, base, boxes, paper: paper.match(/[\d.]+/g).slice(0, 3).map(v => v / 255) };
-}
-/** Starts a style on the page. False if this browser can't: then the page breaks instead. */
-function start(make, ground) {
-  layer = document.createElement('div');
-  layer.className = 'effect'; layer.setAttribute('aria-hidden', 'true');
-  document.body.append(layer);
-  try { effect = make(photograph(ground), layer); } catch (e) { console.warn(e); layer.remove(); layer = effect = null; return false; }
-  root.classList.add('locked');
-  clock = lean = leaving = 0; steer = null; pointer.down = pointer.inside = false;
-  $('back').hidden = false; $('back').focus({ preventScroll: true });
-  play(0);
-  last = performance.now(); frame = requestAnimationFrame(tick);
-  return true;
-}
-function play(passed) {
-  rock(passed);
-  if (leaving) {
-    leaving = Math.max(leaving + passed, (performance.now() - left) / 1000);   // on time, however slow the drawing
-    effect.leave(Math.min(1, leaving / effect.takes));
-  }
-  effect.frame(passed, pointer, leaving ? 0 : lean);
-  pointer.vx *= 0.8; pointer.vy *= 0.8;
-  if (!leaving || leaving < effect.takes) return;
-  cancelAnimationFrame(frame);
-  for (const c of layer.querySelectorAll('canvas')) c.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext();
-  frame = leaving = 0; effect = null;
-  layer.remove(); layer = null;
-  root.classList.remove('locked');
-  if (!calm.matches) film.play().catch(() => {});
-}
-
 function smash() {
   if (frame) return;
   clearTimeout(mending); mend();
   film.pause();
-  const y = document.querySelector('footer').getBoundingClientRect().top;
-  if (effects[current] && start(effects[current], Math.min(innerHeight, y))) return;
-  ground = Math.min(innerHeight, y);   // things land on the footer if it shows
+  ground = Math.min(innerHeight, document.querySelector('footer').getBoundingClientRect().top);   // things land on the footer if it shows
   bodies = [...document.querySelectorAll('[data-fall]')].filter(el => el !== screen).map(boxed).filter(b => b.y - b.r < ground && b.y + b.r > 0);
   root.classList.add('broken');
   bodies.push(...shatter());
@@ -307,10 +235,6 @@ function mend() {
 }
 function restore() {
   if (!frame) return;
-  if (effect) {
-    if (!leaving) { leaving = 1e-3; left = performance.now(); $('back').hidden = true; $('break').focus({ preventScroll: true }); }
-    return;
-  }
   cancelAnimationFrame(frame);
   frame = 0; held = null;
   root.classList.add('mending');
@@ -324,21 +248,14 @@ $('back').onclick = restore;
 addEventListener('keydown', e => { if (e.key === 'Escape') restore(); });
 addEventListener('resize', restore);
 addEventListener('pointerdown', e => {
-  if (effect && e.target.closest('.effect')) Object.assign(pointer, { x: e.clientX, y: e.clientY, down: true, inside: true });
-  if (effect) return;
   const b = frame && bodies.find(b => b.el === e.target.closest('[data-fall]'));
   if (!b) return;
   loosen(b);
   const c = Math.cos(-b.a), s = Math.sin(-b.a), dx = e.clientX - b.x, dy = e.clientY - b.y;
   held = { b, lx: c * dx - s * dy, ly: s * dx + c * dy, x: e.clientX, y: e.clientY };
 });
-addEventListener('pointermove', e => {
-  if (!effect) return;
-  const passed = Math.max(4, e.timeStamp - (pointer.at || 0)) / 1000, part = passed > 0.1 ? 0 : 1;
-  Object.assign(pointer, { vx: (e.clientX - pointer.x) / passed * part, vy: (e.clientY - pointer.y) / passed * part, x: e.clientX, y: e.clientY, inside: true, at: e.timeStamp });
-});
 addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && !held) steer = e.clientX; if (held) { held.x = e.clientX; held.y = e.clientY; } });
-for (const end of ['pointerup', 'pointercancel']) addEventListener(end, e => { held = null; pointer.down = false; if (e.pointerType !== 'mouse') pointer.inside = false; });
+for (const end of ['pointerup', 'pointercancel']) addEventListener(end, () => { held = null; });
 // In pieces, the buttons and links are only things to throw.
 addEventListener('click', e => { if (frame && e.target.closest('[data-fall]')) { e.preventDefault(); e.stopPropagation(); } }, true);
 addEventListener('dragstart', e => { if (frame) e.preventDefault(); });
