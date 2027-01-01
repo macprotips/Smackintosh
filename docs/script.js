@@ -34,7 +34,7 @@ show(0, !calm.matches);
 
 // MARK: Breaking the page, whichever film shows. Solid shapes with spin and friction, after Box2D Lite.
 
-let bodies = [], frame = 0, last = 0, held = null, clock = 0, mending = 0, lean = 0, steer = null, ground = 0;
+let bodies = [], frame = 0, last = 0, held = null, thrown = false, clock = 0, mending = 0, lean = 0, steer = null, ground = 0;
 const cross = (ax, ay, bx, by) => ax * by - ay * bx;
 
 /** A thing that can fall. `shape`: its corners around its middle, clockwise on screen; a box if left out. */
@@ -249,14 +249,15 @@ $('back').onclick = restore;
 addEventListener('keydown', e => { if (e.key === 'Escape') restore(); });
 addEventListener('resize', restore);
 addEventListener('pointerdown', e => {
+  thrown = false;
   const b = frame && bodies.find(b => b.el === e.target.closest('[data-fall]'));
   if (!b) return;
   loosen(b);
   const c = Math.cos(-b.a), s = Math.sin(-b.a), dx = e.clientX - b.x, dy = e.clientY - b.y;
-  held = { b, lx: c * dx - s * dy, ly: s * dx + c * dy, x: e.clientX, y: e.clientY };
+  held = { b, lx: c * dx - s * dy, ly: s * dx + c * dy, x: e.clientX, y: e.clientY, from: [e.clientX, e.clientY] };
 });
-addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && !held) steer = e.clientX; if (held) { held.x = e.clientX; held.y = e.clientY; } });
+addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && !held) steer = e.clientX; if (held) { held.x = e.clientX; held.y = e.clientY; thrown ||= Math.hypot(e.clientX - held.from[0], e.clientY - held.from[1]) > 10; } });
 for (const end of ['pointerup', 'pointercancel']) addEventListener(end, () => { held = null; });
-// In pieces, the buttons and links are only things to throw.
-addEventListener('click', e => { if (frame && e.target.closest('[data-fall]')) { e.preventDefault(); e.stopPropagation(); } }, true);
+// In pieces, buttons are only things to throw. The download still works, unless it was just thrown.
+addEventListener('click', e => { if (frame && e.target.closest('[data-fall]') && (!e.target.closest('a') || thrown && e.detail)) { e.preventDefault(); e.stopPropagation(); } }, true);
 addEventListener('dragstart', e => { if (frame) e.preventDefault(); });

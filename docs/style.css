@@ -34,6 +34,7 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6p
 .broken .screen { visibility: hidden; }
 .broken { overflow: hidden; }
 .broken [data-fall] { position: relative; z-index: 2; cursor: grab; user-select: none; -webkit-user-select: none; touch-action: none; will-change: transform; }
+.broken a[data-fall] { z-index: 3; cursor: pointer; }
 .broken :is([data-fall], [data-fall] *) { -webkit-user-drag: none; }
 .mending [data-fall] { transition: transform 0.7s cubic-bezier(0.3, 0, 0.2, 1); }
 .broken .shards canvas { position: absolute; pointer-events: auto; }

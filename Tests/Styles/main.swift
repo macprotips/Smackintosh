@@ -10,6 +10,7 @@ import SpriteKit
 ///     styles hint                     draws the steering hints
 ///     styles intro                    draws the intro window in every state
 ///     styles safety                   checks when a drop may start and must end, and what a click opens
+///     styles tilt                      checks that the real sensor wakes, and what happens if it does not
 ///     styles message                  checks what's said when a style can't start
 ///
 /// Seconds count from when the style is ready for input. Exits with 1 if a check fails.
@@ -25,12 +26,46 @@ case "hint": MainActor.assumeIsolated { drawHints() }
 case "intro": MainActor.assumeIsolated { drawIntro() }
 case "message": MainActor.assumeIsolated { explainFailures() }
 case "safety": MainActor.assumeIsolated { checkSafety() }
+case "tilt": MainActor.assumeIsolated { checkTilt() }
 default: run(arguments[1], arguments[2], arguments[3], seconds: Double(arguments[4])!,
              shots: arguments.count > 5 ? arguments[5].split(separator: ",").map { Double($0)! } : [])
 }
 exit(failed ? 1 : 0)
 
 // MARK: Safety
+
+/// Uses the real sensor, for a few seconds.
+@MainActor func checkTilt() {
+    final class Stage: Show {
+        var gravitySource: () -> SIMD2<Double> = { .zero }, hint: CollapseScene.Steering? = .tilt
+        var onEscape: (() -> Void)?, onFirstFrame: (() -> Void)?, onBump: (() -> Void)?, isDragging = false, frameTimes: [Double] = []
+        func begin() {}
+        func jolt(_ strength: Double) {}
+        func restore() -> TimeInterval { 0 }
+    }
+    let tilt = Tilt(), silent = Stage(), pointed = SIMD2(0.6, -0.2)
+    let steer = App.tiltGravity(tilt, silent, invert: false) { pointed }
+    check((1..<120).allSatisfy { _ in steer() == SIMD2(0, -1) } && silent.hint == .tilt, "things fall straight down until the sensor wakes")
+    check(steer() == pointed && silent.hint == .pointer, "the pointer steers if it never does")
+    let surprise = Stage()
+    surprise.hint = nil
+    let quiet = App.tiltGravity(tilt, surprise, invert: false) { pointed }
+    for _ in 0..<130 { _ = quiet() }
+    check(surprise.hint == nil, "without a hint in a surprise")
+
+    guard tilt.available else { return print("no sensor on this Mac") }
+    let before = Tilt.interval
+    for round in 1...3 {
+        tilt.start()
+        let started = Date()
+        while tilt.reading == nil, Date().timeIntervalSince(started) < 2 { RunLoop.main.run(until: Date() + 0.01) }
+        check(tilt.reading.map { (0.7...1.3).contains(simd_length($0)) } == true, String(format: "the sensor feels gravity after %.2f s (round \(round), interval was \(before ?? -1))", Date().timeIntervalSince(started)))
+        let scene = Stage(), real = App.tiltGravity(tilt, scene, invert: false) { [9, 9] }
+        check((0..<200).allSatisfy { _ in real().x < 2 } && scene.hint == .tilt, "and steers")
+        tilt.stop()
+        check(Tilt.interval == before, "it's left as it was")
+    }
+}
 
 @MainActor func checkSafety() {
     check(App.time(60, surprise: true) == 60 && App.time(0, surprise: true) == 180 && App.time(0, surprise: false) == 1800, "every drop ends by itself")

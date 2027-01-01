@@ -52,7 +52,7 @@ final class Tilt {
     private var accel: IOHIDDevice?
     private var lid: IOHIDDevice?
     private let buffer = UnsafeMutablePointer<UInt8>.allocate(capacity: 64)
-    private var running = false
+    private var running = false, woken = false
     private(set) var reading: SIMD3<Double>?
     private(set) var lidDegrees = 110.0
     var onKnock: ((Double) -> Void)?
@@ -66,16 +66,28 @@ final class Tilt {
     }
 
     private static func open(_ product: String) -> IOHIDDevice? {
+        find(product, in: "AppleSPUHIDDevice") { service in
+            guard let device = IOHIDDeviceCreate(nil, service), IOHIDDeviceOpen(device, 0) == kIOReturnSuccess else { return nil }
+            return device
+        }
+    }
+
+    private static func find<T>(_ product: String, in kind: String, _ use: (io_service_t) -> T?) -> T? {
         var iterator: io_iterator_t = 0
-        guard IOServiceGetMatchingServices(kIOMainPortDefault, IOServiceMatching("AppleSPUHIDDevice"), &iterator) == 0 else { return nil }
+        guard IOServiceGetMatchingServices(kIOMainPortDefault, IOServiceMatching(kind), &iterator) == 0 else { return nil }
         defer { IOObjectRelease(iterator) }
         while case let service = IOIteratorNext(iterator), service != 0 {
             defer { IOObjectRelease(service) }
             let name = IORegistryEntryCreateCFProperty(service, "Product" as CFString, nil, 0)?.takeRetainedValue() as? String
-            if name == product, let device = IOHIDDeviceCreate(nil, service),
-               IOHIDDeviceOpen(device, 0) == kIOReturnSuccess { return device }
+            if name == product, let found = use(service) { return found }
         }
         return nil
+    }
+
+    /// Microseconds between readings. 0 is asleep, as the sensor is after a restart.
+    static var interval: Int? {
+        get { find("accel", in: "AppleSPUHIDDriver") { IORegistryEntryCreateCFProperty($0, "ReportInterval" as CFString, nil, 0)?.takeRetainedValue() as? Int } }
+        set { _ = find("accel", in: "AppleSPUHIDDriver") { IORegistryEntrySetCFProperty($0, "ReportInterval" as CFString, (newValue ?? 0) as CFNumber) } }
     }
 
     func start() {
@@ -96,12 +108,16 @@ final class Tilt {
             if let strength = tilt.knock.feel(new) { tilt.onKnock?(strength) }
         }, Unmanaged.passUnretained(self).toOpaque())
         IOHIDDeviceScheduleWithRunLoop(accel, CFRunLoopGetMain(), CFRunLoopMode.commonModes.rawValue)
+        // Another app may be using it at its own pace.
+        woken = Self.interval == 0
+        if woken { Self.interval = 10_000 }
         updateLid()
     }
 
     func stop() {
         guard let accel, running else { return }
         running = false
+        if woken { Self.interval = 0 }
         IOHIDDeviceUnscheduleFromRunLoop(accel, CFRunLoopGetMain(), CFRunLoopMode.commonModes.rawValue)
     }
 

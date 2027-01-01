@@ -55,7 +55,8 @@ extension App {
         sound.start()
 
         let (view, scene) = stage(content, on: screen, endless: seconds <= 0)
-        scene.gravitySource = mouse ? pointerGravity(on: screen, scene, from: pointer) : tiltGravity(scene)
+        let pointing = pointerGravity(on: screen, scene, from: pointer)
+        scene.gravitySource = mouse ? pointing : Self.tiltGravity(tilt, scene, invert: settings.bool(forKey: "invert"), otherwise: pointing)
         scene.onBump = { NSHapticFeedbackManager.defaultPerformer.perform(.generic, performanceTime: .now) }
         if !surprise { scene.hint = mouse ? .pointer : .tilt }
         scene.onEscape = { [weak self] in self?.tidyUp() }
@@ -195,13 +196,17 @@ extension App {
 
     // MARK: Steering
 
-    private func tiltGravity(_ scene: any Show) -> () -> SIMD2<Double> {
-        let invert = settings.bool(forKey: "invert")
+    /// The pointer steers if the sensor stays silent.
+    static func tiltGravity(_ tilt: Tilt, _ scene: any Show, invert: Bool, otherwise pointing: @escaping () -> SIMD2<Double>) -> () -> SIMD2<Double> {
         var frame = 0, first: SIMD2<Double>?
-        return { [tilt, weak scene] in
+        return { [weak scene] in
             frame += 1
             if frame % 30 == 0 { tilt.updateLid() }
-            guard let a = tilt.reading else { return SIMD2(0, -1) }
+            guard let a = tilt.reading else {
+                guard frame >= 120 else { return SIMD2(0, -1) }
+                if frame == 120, scene?.hint != nil { scene?.hint = .pointer }
+                return pointing()
+            }
             let g = screenGravity(a, lidDegrees: tilt.lidDegrees, invertX: invert)
             if first == nil, frame > 30 { first = g }
             if let first, simd_distance(g, first) > 0.3 { scene?.hint = nil }   // already found out

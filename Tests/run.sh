@@ -24,6 +24,7 @@ export -f one
 grep -i -- "${*:-.}" <<T | xargs -P 2 -I{} bash -c 'one {}'
 Styles menu
 Styles safety
+Styles tilt
 Styles message
 Styles hint
 Styles intro
