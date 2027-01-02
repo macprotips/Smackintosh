@@ -7,8 +7,7 @@ Brings down your whole desktop: icons, windows, menu bar and Dock. An homage to 
 **[See it in action](https://macprotips.github.io/Smackintosh/)** or
 **[download it](https://github.com/macprotips/Smackintosh/releases/latest/download/Smackintosh.dmg)**.
 
-The app isn't notarized by Apple, so macOS blocks it the first time. Open it once, then go to System Settings > Privacy &
-Security and click Open Anyway.
+It's notarized by Apple. Drag it to Applications, open it, and allow the two permissions it asks for.
 
 Pick a style in the menu bar:
 

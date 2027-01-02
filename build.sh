@@ -6,7 +6,7 @@
 # `xcrun notarytool store-credentials`), it has Apple notarize that image, so it opens on other Macs without a warning.
 set -euo pipefail
 cd "$(dirname "$0")"
-app=Smackintosh.app version=1.55 build=56 release=${1:-}
+app=Smackintosh.app version=1.56 build=57 release=${1:-}
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
