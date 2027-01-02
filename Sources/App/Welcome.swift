@@ -9,6 +9,9 @@ final class Welcome: NSPanel {
     /// The list's name in System Settings.
     static let screenName = if #available(macOS 15, *) { "Screen & System Audio Recording" } else { "Screen Recording" }
 
+    /// Since macOS 15, the first picture brings up one more question.
+    static let ready = if #available(macOS 15, *) { "Both are allowed. macOS may ask once more when you launch. It’s Apple’s standard message, so just click Allow." } else { "Both are allowed. You’re all set." }
+
     var onStep: ((Step) -> Void)?, onClose: (() -> Void)?
     var state: State { didSet { if state != oldValue { refresh() } } }
     var step: Step { !state.icons ? .icons : !state.screen ? .screen : .start }
@@ -111,7 +114,7 @@ final class Welcome: NSPanel {
     private func refresh() {
         let waiting = state.asked && !state.screen   // macOS asks once; after that it's a switch in System Settings
         next.title = switch step { case .icons: "Allow Accessibility…"; case .screen: waiting ? "Open System Settings…" : "Allow Screen Recording…"; case .start: "Launch Now" }
-        asks.stringValue = step == .start ? "Both are allowed. You’re all set." : state.icons || state.screen ? "One more thing to allow:" : "macOS has to allow two things first:"
+        asks.stringValue = step == .start ? Self.ready : state.icons || state.screen ? "One more thing to allow:" : "macOS has to allow two things first:"
         screenNote.stringValue = waiting ? "Switch Smackintosh on in the list and let macOS reopen it. Already on? Press ⌘Q, then open Smackintosh again."
             : "To take the picture. It records no sound, and saves and sends nothing." + (state.screen ? "" : " macOS will offer to reopen Smackintosh afterwards.")
         later.title = state.welcomed && step == .start ? "Close" : "Not Now"

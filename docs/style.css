@@ -7,6 +7,7 @@ main { padding: clamp(28px, 5vh, 56px) max(20px, 5vw) 0; text-align: center; }
 h1 { font-size: clamp(42px, min(13.8vw, 21vh), 176px); font-weight: 900; line-height: 0.74; letter-spacing: -0.045em; white-space: nowrap; }
 h1 span, .word { display: inline-block; }
 p, h2 { text-wrap: pretty; }
+section p + p { margin-top: 10px; }
 .line { text-wrap: balance; }
 .line { width: fit-content; margin: 24px auto 0; font-size: clamp(18px, 2.2vw, 25px); font-weight: 500; }
 .go { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin: 20px 0 32px; }

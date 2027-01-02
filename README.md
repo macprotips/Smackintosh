@@ -51,6 +51,8 @@ Nothing is saved to disk or sent anywhere; the app has no network code. If it cr
 
 It needs two permissions: Accessibility, to find your icons and open what you click, and Screen Recording, to take the picture
 (since macOS 15 the list is called Screen & System Audio Recording; no sound is recorded).
+The first time you launch, macOS may ask once more, about bypassing its "private window picker". Click Allow. It may ask again
+every month or so, as it does for any app that takes pictures of the whole screen.
 The first preview may also ask for your Desktop folder; that puts the desktop back, so you can answer.
 
 ## Requirements
